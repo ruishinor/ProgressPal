@@ -1,31 +1,26 @@
 # ProgressPal
 
-ProgressPal is a local-first CS50x study tracker.
+ProgressPal is a browser-based study companion for people learning programming.
+It helps learners work through course material, keep track of their progress,
+and build regular study habits.
 
-ProgressPal CS50 Edition currently serves one production programme, CS50x. The primary `/rpg/*` experience is a character-led study loop over the same saved progress, sessions, XP, and achievements. RPG is the default; the secondary Classic interface is available deliberately from RPG.
+The app includes CS50x and Programvareutvikling, with a Git & GitHub learning
+pathway. The RPG interface is the default study experience. The Classic
+interface uses the same saved progress, study sessions, XP, and achievements.
 
-The current state, accepted baseline, application version, release model and next steps are kept in one place: [`docs/CURRENT_STATE.md`](docs/CURRENT_STATE.md). This README does not duplicate them.
+See [current state](docs/CURRENT_STATE.md) for the latest release, candidate
+work, and known limitations. Features in the source tree are not necessarily
+enabled in a deployed build.
 
 ## Current product position
 
-ProgressPal is:
-
-- a single-user study companion;
-- local-first;
-- browser-based;
-- CS50x-focused;
-- intended to store progress locally in the user’s browser;
-- independent from Harvard, CS50, edX, and OpenCourseWare.
-
-ProgressPal is not:
-
-- an official CS50 product;
-- a course submission system;
-- a certification system;
-- a cloud-sync product;
-- a social learning platform;
-- an AI tutor;
-- a media streaming interface.
+- Study records are stored in the browser.
+- The default build supports studying without a cloud account.
+- Optional account features include manual remote backups and private Guild
+  sharing. Automatic synchronization is available in the account-first build.
+- ProgressPal is independent of Harvard, CS50, edX, and OpenCourseWare. It is
+  not a course submission or certification system, an AI tutor, or a media
+  streaming service.
 
 ## Release and source-package status
 
@@ -37,31 +32,40 @@ Internal engineering history, release reviews, implementation notes, and reposit
 
 ProgressPal uses a local-first frontend architecture.
 
-Expected stack:
+Main technologies:
 
 - Vite
 - React
 - TypeScript
 - React Router
 - Dexie / IndexedDB
+- Nhost (optional account, backup, synchronization and Guild services)
 - Zod
 - CSS tokens
 - Vitest
 - Playwright
 
-The local browser database is the source of truth. There is no account system and no server-side user profile.
+IndexedDB is the working store for learning records. In the account-first
+build, authenticated synchronization reconciles the local copy with the
+account's latest remote revision. Conflicting edits require the learner to
+choose which copy to keep. Manual backups and private Guild data use separate
+service contracts.
+
+See [account synchronization](docs/account-sync.md) for the rollout and
+technical details, and [privacy](PRIVACY.md) for what leaves the device.
 
 ## Local data warning
 
-ProgressPal stores user data locally in the browser. Browser data can be lost if the user clears site data, changes browser profile, uses aggressive cleanup tools, or if the browser removes storage under pressure.
-
-Users should export backups regularly if they want to preserve their study records.
+Browser data can be lost if the user clears site data, changes browser profile,
+uses aggressive cleanup tools, or if the browser removes storage under pressure.
+Unsynchronized changes can also be lost. Export backups regularly if you want
+to keep a recovery copy outside the browser.
 
 ## CS50 / Harvard / edX disclaimer
 
-ProgressPal is an independent local-first study tracker. It is not affiliated with, endorsed by, sponsored by, or maintained by Harvard University, CS50, edX, or OpenCourseWare.
+ProgressPal is an independent study companion. It is not affiliated with, endorsed by, sponsored by, or maintained by Harvard University, CS50, edX, or OpenCourseWare.
 
-CS50x and related course materials are created and maintained by their respective owners. ProgressPal may link to official course resources, but it stores only local user progress and notes.
+CS50x and related course materials are created and maintained by their respective owners. ProgressPal may link to official course resources. Learner records are stored and transferred as described in [privacy](PRIVACY.md).
 
 ## Development
 
