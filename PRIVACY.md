@@ -61,7 +61,7 @@ When group sharing is available, you choose whether to create or join a group.
 Nhost stores its name, your account's membership and your chosen nickname.
 Sharing sends only the dates you choose to share for the current week in Oslo.
 Current members can see the group name, member nicknames and each member's
-current-week count. Exercise answers, notes, XP and email addresses are outside
+current-week count. Exercise answers, personal study notes, XP and email addresses are outside
 the group service. While the RPG shell is open, it can show the last name
 confirmed by a Guild action. Treat an invitation code as private. The Guild
 administrator can change the name and replace or disable the code.
@@ -73,6 +73,22 @@ for that member when they next share. Leaving removes your membership and
 shared dates. Provider-side account deletion does the same. An empty group is
 removed. When an administrator leaves, the first remaining member takes over
 and the previous invite stops working.
+
+## Guild Commons
+
+Current members can also share a short Guild profile, weekly focus and
+temporary notices in the private Guild Commons. Members choose what to post;
+personal learning records are not automatically shared with the Guild.
+Nhost stores the submitted text, note type, author membership and timestamps.
+Current members can read the shared content. The service operator and provider
+can access the stored data.
+
+A note is visible for up to seven days unless removed earlier. Expired notes
+are hidden, and the provider has a daily cleanup job. Actual deletion depends
+on that job running successfully; provider backups have their own retention.
+An administrator can set or clear a short focus for the current Oslo week.
+Older focus text is hidden and cleared on the next Commons operation. Avoid
+including sensitive personal information in Guild text.
 
 ## Export, restore and reset
 
