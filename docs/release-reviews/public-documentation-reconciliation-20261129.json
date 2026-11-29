@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "module": "public-documentation-reconciliation-20261129",
+  "reviewer": "ChatGPT implementer self-review, AI-assisted; not independent review",
+  "binding": {
+    "kind": "payload-tree",
+    "payloadTree": "c4f30d5ef818a43f01335da7252e89cd49150441",
+    "excludedPath": "docs/release-reviews"
+  },
+  "reviewScope": {
+    "summary": "Documentation-only reconciliation of README.md and PRIVACY.md at PR #123 head 3009697cf0fa26bc1df13d2d292b90a316a4ab4d, against master 928c114f592154220a1b2ebfec4fa62f2b2558eb.",
+    "evidence": [
+      "GitHub compare identifies only README.md and PRIVACY.md changed. No runtime code, provider config, tests or workflow changed.",
+      "Inspected src/programmes/registry.ts, src/app/providers/programmeComposition.ts, src/lib/cloudSync/rollout.ts, src/app/providers/AccountSyncGate.tsx, src/app/providers/useLearningSync.ts, src/lib/cloud/nhost/account.ts and docs/account-sync.md. Updated wording distinguishes default and account-first builds and local working records from synchronized revisions.",
+      "Inspected src/features/social/GuildCommons.tsx, src/lib/cloud/guildCommonsPort.ts, infra/nhost/social/README.md and guild-focus-v1.sql. Privacy distinguishes personal study notes from shared Guild notes, and visibility/expiry from actual physical deletion and backup retention.",
+      "Hosted run 46288545571 selected COPY and failed before validation because no review was bound. Its reported candidate payload tree is the binding used here. Pathways pilot validation passed on the original documentation candidate; no comprehensive certification or local test pass is claimed."
+    ]
+  },
+  "adversarialFindings": [
+    {
+      "id": "DOC-1",
+      "severity": "P3",
+      "description": "Live service rollout, runtime behavior and cleanup job continuity were not independently checked.",
+      "resolution": "Documentation distinguishes build-dependent functionality, uses the repository's recorded provider contracts and does not claim guaranteed deletion or current production verification.",
+      "status": "accepted-risk"
+    }
+  ],
+  "retrospective": {
+    "decision": "proceed",
+    "summary": "Proceed to the existing hosted COPY gate for this reviewed documentation payload. No standalone production deployment requested."
+  }
+}
