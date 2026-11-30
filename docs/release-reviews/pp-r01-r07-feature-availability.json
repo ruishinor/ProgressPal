@@ -4,7 +4,7 @@
   "reviewer": "ChatGPT GPT-6.2 (implementer source review; not an independent reviewer)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "3af34ebee22f76baa12e34244cc872b445d6592a",
+    "payloadTree": "c23975efe194791437db189332722d6cbd0c9600",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
@@ -13,7 +13,8 @@
       "Reviewed canonical baseline, prior programme-scoping decisions and current route composition.",
       "Reviewed catalogue citations, availability gating and existing database, backup and account snapshot validation paths.",
       "Updated integration and browser expectations; execution has not been verified locally. Hosted gate remains required.",
-      "Reviewed five lenses: architecture, product/pedagogy, persistence/security, tests and release reconciliation."
+      "Reviewed five lenses: architecture, product/pedagogy, persistence/security, tests and release reconciliation.",
+      "First hosted pilot type-check identified one unused test import (TS6133); removed it and rebound the review. New candidate must pass validation."
     ]
   },
   "adversarialFindings": [
