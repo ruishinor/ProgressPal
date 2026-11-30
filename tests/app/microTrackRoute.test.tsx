@@ -35,7 +35,9 @@ import {
  * progress at all, groups all six activities under Generelt, plays each one
  * to "Husk dette"
  * with right and wrong answers, and leaves every learner store exactly as it
- * was (a database snapshot, as in the `/rpg/micro` tests). CS50x can also open the shared track without changing its Campaign. A new choice after a miss is the one retry; the
+ * was (a database snapshot, as in the `/rpg/micro` tests). CS50x can also
+ * open the shared track without changing its Campaign. A new choice after
+ * a miss is the one retry; the
  * browser's Back and Forward move between cards through the real router.
  */
 

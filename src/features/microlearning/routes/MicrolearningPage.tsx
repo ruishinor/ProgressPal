@@ -79,7 +79,7 @@ export function MicrolearningPage({
     return (
       <Notice
         backLabel="Back to the Campaign"
-        context="The active programme has no microlearning sessions. Choose Programvareutvikling in Settings to use its sessions."
+        context="The active programme has no microlearning sessions."
         kindLabel="Microlearning"
         title="Nothing to practise here"
         withBack
@@ -128,7 +128,7 @@ export function MicrolearningPage({
     return (
       <Notice
         backLabel="Til startsiden"
-        context="Her kan du øve på det du har lært og se hva som kommer. Flere øvelser blir tilgjengelige etter hvert som du går videre i programmet."
+        context="Her kan du øve på det du har lært og se hva som kommer. Ikke alle deler av programmet har egne mikroøkter."
         kindLabel="Mikroøkter"
         title="Ingen mikroøkter akkurat nå"
         withBack

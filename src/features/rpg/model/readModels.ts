@@ -40,6 +40,7 @@ import {
 } from '@/lib/db';
 import {
   listReinforcementSessions,
+  listReinforcementSessionsForItems,
   selectPrimer,
   type AchievementDefinition,
   type AchievementUnlock,
@@ -1191,11 +1192,25 @@ export async function loadRpgMicroAvailability(
   const bank = scope.content.microlearning;
   const provider = scope.content.lessons;
 
-  if (bank === undefined || provider === undefined) {
+  if (bank === undefined) {
     return { status: 'failed' };
   }
 
   try {
+    if (provider === undefined) {
+      const position = await loadRpgCampaignPosition(scope, options);
+      const items = new Map(
+        scope.catalogue.units.flatMap((unit) =>
+          unit.items.map((item) => [item.id, item.id] as const),
+        ),
+      );
+      return {
+        status: 'ready',
+        primerId: selectPrimer(bank, position)?.id ?? null,
+        repeatSessions: listReinforcementSessionsForItems(bank, items, position),
+      };
+    }
+
     const [index, position] = await Promise.all([
       provider.loadIndex(),
       loadRpgCampaignPosition(scope, options),

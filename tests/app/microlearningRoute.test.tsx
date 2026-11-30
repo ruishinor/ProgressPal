@@ -197,38 +197,32 @@ const rows = () => screen.getAllByRole('listitem');
 const repeatNote = 'Flere øvelser kommer når du går videre i programmet.';
 
 describe('/rpg/micro and the active programme', () => {
-  it('shows a notice, and none of Programme 2’s cards, while CS50x is active', async () => {
+  it('opens CS50x preparation with no Programme 2 cards', async () => {
     await onboard();
     await renderAppAtRoute('/rpg/micro');
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Nothing to practise here' }),
-      ).toBeInTheDocument();
-    });
-    expect(screen.queryByText('Følg variablene')).toBeNull();
-    expect(screen.queryByText(/Velg en mikroøkt/)).toBeNull();
-    expect(screen.queryByText('Forbered deg')).toBeNull();
+    await picker();
     expect(
-      screen.getByRole('link', { name: 'Back to the Campaign' }),
-    ).toHaveAttribute('href', '/rpg');
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Følg variablene')).toBeNull();
   });
 
-  it('gives CS50x no sessions even for a learner whose Programme 2 work would open them', async () => {
+  it('does not use Programme 2 progress to open CS50x repetition', async () => {
     await onboard();
     await activateProgramme2();
     await completeRequired(24);
-    // Back to CS50x: the progress is Programme 2's and must not matter.
     await enrolAndSwitchActiveProgramme('cs50x', {
       seed: registry.getByProgrammeId('cs50x').catalogue,
     });
+    const before = await snapshotDatabase();
     await renderAppAtRoute('/rpg/micro');
-
+    await picker();
     expect(
-      await screen.findByRole('heading', { name: 'Nothing to practise here' }),
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Følg variablene')).toBeNull();
     expect(screen.queryByText('Repeter')).toBeNull();
+    expect(await snapshotDatabase()).toBe(before);
   });
 });
 
@@ -481,7 +475,7 @@ describe('the way in from Home', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers CS50x discovery without promising sessions', async () => {
+  it('offers CS50x discovery', async () => {
     await onboard();
     await renderAppAtRoute('/rpg');
 

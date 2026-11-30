@@ -287,12 +287,12 @@ export function RpgHomePage() {
                 </RpgButton>
                 <RpgInfoNote label="Om Mikroøkt" size="md">
                   {scope.content.microlearning === undefined
-                    ? 'Dette programmet har ikke egne mikroøkter ennå. Du finner mikroøkter i Programvareutvikling.'
+                    ? 'Dette programmet har ikke egne mikroøkter ennå.'
                     : microOffer !== null &&
                         !microOffer.primer &&
                         !microOffer.repeat
                       ? 'Ingen mikroøkt akkurat nå. Fortsett i Campaign for å åpne flere.'
-                      : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært. Åpne Mikroøkt for å se hva som er tilgjengelig.'}
+                      : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært.'}
                 </RpgInfoNote>
               </div>
               {tracks.map((track) => (

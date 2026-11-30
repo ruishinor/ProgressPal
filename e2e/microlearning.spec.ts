@@ -1013,22 +1013,22 @@ test.describe('microlearning at enlarged text', () => {
   });
 });
 
-test.describe('microlearning without a bank', () => {
+test.describe('CS50x microlearning', () => {
   test.use({ viewport: HARD });
 
-  test('CS50x gets a notice that fits, not Programme 2’s cards', async ({
+  test('CS50x gets its own preparation, not Programme 2’s cards', async ({
     page,
   }) => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
     await page.goto('/rpg/micro');
 
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Nothing to practise here' }),
+      page.getByRole('heading', { level: 1, name: 'Velg en mikroøkt' }),
     ).toBeVisible();
     await expect(page.getByText('Følg variablene')).toHaveCount(0);
     await assertFits(page, 'CS50x notice');
     await assertAccessible(page, 'CS50x notice');
-    await page.getByRole('link', { name: 'Back to the Campaign' }).click();
+    await page.goto('/rpg');
     await expect(page).toHaveURL(/\/rpg$/);
   });
 });
@@ -1338,7 +1338,7 @@ test.describe('the way into microlearning from Home', () => {
     await expect(track).toBeVisible();
     await micro.click();
     await expect(
-      page.getByRole('heading', { name: 'Nothing to practise here' }),
+      page.getByRole('heading', { name: 'Velg en mikroøkt' }),
     ).toBeVisible();
     await page.goto('/rpg/track/tenk-som-en-utvikler');
     await expect(
