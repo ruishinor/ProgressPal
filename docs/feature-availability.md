@@ -69,3 +69,18 @@ The programme-definition tests now explicitly require native CS50x citations,
 shared track identity for the two primary programmes, and absence of that
 track in the isolated Git pathway scope. This replaces a stale assertion
 that CS50x must ship no microlearning bank.
+
+### Recovery checkpoint — locked formatter and focused tests
+
+- PR #124 merged at `21d46ce`; #125 incorporates that canonical base.
+- Full release run 46517911838 identified two remaining formatting files.
+- Temporary diagnostic PR #126 (run 46518542023) emitted the exact locked
+  Prettier diff and ran 139 focused tests: 137 passed, two failed because
+  the test waited for the navigation's Campaign link rather than the
+  asynchronous Home discovery link. The tests now await the actual link.
+- Programme-definition and track suites passed in that diagnostic run;
+  production certification still requires the full release gate on the
+  corrected revision. Temporary diagnostics are excluded from #125.
+- PR #81 (licence) and #94 (settings/HUD draft) were closed as superseded
+  by merged #80 and #102 respectively, without deleting branch history.
+- Production remains on `be3432f` until consolidated certification.

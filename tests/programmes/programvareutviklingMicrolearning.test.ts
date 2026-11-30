@@ -592,9 +592,7 @@ describe('programme isolation', () => {
     const modules = cs50x2026Definition.catalogue.units;
     for (const session of [...native.sessions, ...(native.primers ?? [])]) {
       for (const card of session.cards) {
-        const unit = modules.find(
-          (entry) => entry.id === card.source.moduleId,
-        );
+        const unit = modules.find((entry) => entry.id === card.source.moduleId);
         expect(unit).toBeDefined();
         for (const itemId of card.source.lessonUnitIds) {
           expect(unit!.items.some((item) => item.id === itemId)).toBe(true);

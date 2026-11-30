@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -521,15 +521,8 @@ describe('the way in from Home', () => {
     await onboard();
     await renderAppAtRoute('/rpg');
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByRole('link', { name: 'Campaign' }).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(screen.getByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
-      'href',
-      '/rpg/micro',
-    );
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
   });
 
   it('keeps discovery visible without leaking Programme 2 work', async () => {
@@ -541,15 +534,8 @@ describe('the way in from Home', () => {
     });
     await renderAppAtRoute('/rpg');
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByRole('link', { name: 'Campaign' }).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(screen.getByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
-      'href',
-      '/rpg/micro',
-    );
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
   });
 });
 
@@ -632,9 +618,7 @@ describe('Home discovery and session availability stay distinct', () => {
     const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
     expect(entry).toHaveAttribute('href', '/rpg/micro');
     await expectMicroHelpOpens();
-    expect(
-      await screen.findByText(/Ingen mikroøkt akkurat nå/),
-    ).toBeVisible();
+    expect(await screen.findByText(/Ingen mikroøkt akkurat nå/)).toBeVisible();
     await userEvent.click(entry);
     expect(
       await screen.findByText('Ingen mikroøkter akkurat nå'),

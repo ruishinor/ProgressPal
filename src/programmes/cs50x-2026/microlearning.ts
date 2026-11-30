@@ -1,4 +1,8 @@
-import type { MicrolearningBank, MicroSession, MicroSource } from '@/lib/domain';
+import type {
+  MicrolearningBank,
+  MicroSession,
+  MicroSource,
+} from '@/lib/domain';
 
 // Original starter practice, tied to the bundled CS50x catalogue and the
 // existing locally authored Week 0/1 study guides. No problem-set solutions.
@@ -25,12 +29,10 @@ const sequence: MicroSession = {
       title: 'A loop repeats its body',
       role: 'explain',
       source: scratch,
-      idea:
-        'Scratch runs the blocks in a repeat block in order, once per repetition.',
+      idea: 'Scratch runs the blocks in a repeat block in order, once per repetition.',
       example: {
         code: 'repeat (3)\n  move (10) steps\nend',
-        note:
-          'A text representation of Scratch blocks. The sprite moves 30 steps in total.',
+        note: 'A text representation of Scratch blocks. The sprite moves 30 steps in total.',
       },
       bridge: 'Now predict the result of a different repeat block.',
     },
@@ -94,8 +96,7 @@ const variables: MicroSession = {
       title: 'Assignment changes a stored value',
       role: 'explain',
       source: c,
-      idea:
-        'C evaluates the right side of an assignment before storing its value on the left.',
+      idea: 'C evaluates the right side of an assignment before storing its value on the left.',
       example: {
         code: 'int n = 2;\nn = n + 3;',
         note: 'The integer n now holds 5.',
@@ -124,8 +125,7 @@ const variables: MicroSession = {
       title: 'A comparison does not assign a value',
       role: 'explain',
       source: c,
-      idea:
-        'Use == to compare two values for equality. A single = assigns a value.',
+      idea: 'Use == to compare two values for equality. A single = assigns a value.',
       example: {
         code: 'int n = 3;\nif (n == 3) {\n  n = 4;\n}',
         note: 'The condition is true, so the assignment changes n to 4.',
