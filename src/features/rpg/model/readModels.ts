@@ -1199,6 +1199,9 @@ export async function loadRpgMicroAvailability(
   try {
     if (provider === undefined) {
       const position = await loadRpgCampaignPosition(scope, options);
+      if (position.state !== 'ready') {
+        return { status: 'failed' };
+      }
       const items = new Map(
         scope.catalogue.units.flatMap((unit) =>
           unit.items.map((item) => [item.id, item.id] as const),
@@ -1207,7 +1210,11 @@ export async function loadRpgMicroAvailability(
       return {
         status: 'ready',
         primerId: selectPrimer(bank, position)?.id ?? null,
-        repeatSessions: listReinforcementSessionsForItems(bank, items, position),
+        repeatSessions: listReinforcementSessionsForItems(
+          bank,
+          items,
+          position,
+        ),
       };
     }
 
@@ -1216,7 +1223,7 @@ export async function loadRpgMicroAvailability(
       loadRpgCampaignPosition(scope, options),
     ]);
 
-    if (index.status !== 'ready') {
+    if (index.status !== 'ready' || position.state !== 'ready') {
       return { status: 'failed' };
     }
 

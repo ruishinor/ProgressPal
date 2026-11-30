@@ -53,3 +53,14 @@ test success, live account reconciliation or verified browser rendering.
 Production acceptance requires an exact-candidate green hosted gate,
 promotion of the canonical merged commit and a same-origin smoke check
 using a test profile rather than resetting an existing learner.
+
+## Recovery checkpoint — hosted validation
+
+The `8b5ea43` pilot passed; full release run 46513165797 failed formatting
+and an incorrect single-card fit assertion on the scrollable topic overview.
+The new candidate uses the existing reachability oracle on the overview and
+checks a real shared activity. It also exercises native CS50x preparation in
+the browser and treats unavailable Campaign positions as failed reads.
+PR #124 was independently certified and merged; this candidate incorporates
+that documentation-only change. Certification of this combined candidate is
+required before merge. No production deployment has been requested.

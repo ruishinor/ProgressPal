@@ -1026,8 +1026,27 @@ test.describe('CS50x microlearning', () => {
       page.getByRole('heading', { level: 1, name: 'Velg en mikroøkt' }),
     ).toBeVisible();
     await expect(page.getByText('Følg variablene')).toHaveCount(0);
-    await assertFits(page, 'CS50x notice');
-    await assertAccessible(page, 'CS50x notice');
+    await expect(sessionButton(page, 'Sequence and loops')).toBeVisible();
+    await assertFits(page, 'CS50x picker');
+    await assertAccessible(page, 'CS50x picker');
+    await activate(page, sessionButton(page, 'Sequence and loops'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'A loop repeats its body',
+    );
+    await assertFits(page, 'CS50x primer: explanation');
+    await press(page, 'Neste');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'How far does the sprite move?',
+    );
+    await assertFits(page, 'CS50x primer: question');
+    await page.getByRole('button', { name: '20 steps', exact: true }).click();
+    await expect(status(page)).toContainText('Riktig.');
+    await assertFits(page, 'CS50x primer: feedback');
+    await press(page, 'Fullfør');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Økten er ferdig',
+    );
+    await assertFits(page, 'CS50x primer: done');
     await page.goto('/rpg');
     await expect(page).toHaveURL(/\/rpg$/);
   });
@@ -1333,7 +1352,10 @@ test.describe('the way into microlearning from Home', () => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
     await page.goto('/rpg');
     const micro = page.getByRole('link', { name: 'Mikroøkt', exact: true });
-    const track = page.getByRole('link', { name: 'Utviklerblikk', exact: true });
+    const track = page.getByRole('link', {
+      name: 'Utviklerblikk',
+      exact: true,
+    });
     await expect(micro).toBeVisible();
     await expect(track).toBeVisible();
     await micro.click();
@@ -1785,7 +1807,23 @@ test.describe('«Utviklerblikk» at 360 x 560', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       thinkingTrack!.title,
     );
-    await assertFits(page, 'CS50x shared track');
+    // The topic overview is an intentionally scrollable list, not a card.
+    // Keep the reachability oracle and exercise the single-card fit contract.
+    await expect(
+      page.getByRole('list', { name: 'Velg et tema du vil øve på.' }),
+    ).toBeVisible();
+    await assertEnlarged(page, 'CS50x shared topics');
+    await assertAccessible(page, 'CS50x shared topics');
+    await activate(page, page.getByRole('button', { name: /^Generelt\b/ }));
+    await expect(
+      page.getByRole('list', { name: 'Velg en aktivitet' }).getByRole('button'),
+    ).toHaveCount(generalSessions.length);
+    await activate(page, page.getByRole('button', { name: /^1\. / }));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      generalSessions[0]!.cards[0]!.title,
+    );
+    await assertEnlarged(page, 'CS50x shared activity');
+    await assertAccessible(page, 'CS50x shared activity');
     expect(await snapshotDatabase(page)).toBe(before);
   });
 });

@@ -632,7 +632,9 @@ describe('Home discovery and session availability stay distinct', () => {
     const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
     expect(entry).toHaveAttribute('href', '/rpg/micro');
     await expectMicroHelpOpens();
-    expect(await screen.findByText(/Ingen mikroøkt akkurat nå/)).toBeVisible();
+    expect(
+      await screen.findByText(/Ingen mikroøkt akkurat nå/),
+    ).toBeVisible();
     await userEvent.click(entry);
     expect(
       await screen.findByText('Ingen mikroøkter akkurat nå'),
@@ -644,10 +646,9 @@ describe('Home discovery and session availability stay distinct', () => {
     await activateProgramme2();
     injected.failRead = true;
     await renderAppAtRoute('/rpg');
-    expect(await screen.findByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
-      'href',
-      '/rpg/micro',
-    );
+    expect(
+      await screen.findByRole('link', { name: 'Mikroøkt' }),
+    ).toHaveAttribute('href', '/rpg/micro');
     expect(campaignAction()).toBeDefined();
     await expectMicroHelpOpens();
     expect(
@@ -962,9 +963,7 @@ describe('the browser’s Back and Forward in Mikroøkt', () => {
       seed: registry.getByProgrammeId('cs50x').catalogue,
     });
     await renderAppAtRoute('/rpg/micro?okt=variabler&kort=1');
-    expect(
-      await picker(),
-    ).toBeInTheDocument();
+    expect(await picker()).toBeInTheDocument();
     expect(screen.queryByText(learnCard!.title)).toBeNull();
   });
 });
