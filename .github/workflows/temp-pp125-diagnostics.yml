@@ -1,0 +1,28 @@
+name: Temporary PP125 diagnostics
+on:
+  pull_request:
+    branches:
+      - fix/pp-r01-r07-feature-availability
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --global npm@11.10.1
+      - run: npm ci --ignore-scripts
+      - name: Emit locked formatter diff
+        run: |
+          npm exec -- prettier --version
+          npm exec -- prettier --write e2e/microlearning.spec.ts src/features/rpg/model/readModels.ts src/programmes/cs50x-2026/microlearning.ts tests/app/microlearningRoute.test.tsx tests/programmes/programvareutviklingMicrolearning.test.ts src/app/providers/programmeComposition.ts src/lib/domain/programmeContent.ts
+          git diff -- e2e/microlearning.spec.ts src/features/rpg/model/readModels.ts src/programmes/cs50x-2026/microlearning.ts tests/app/microlearningRoute.test.tsx tests/programmes/programvareutviklingMicrolearning.test.ts src/app/providers/programmeComposition.ts src/lib/domain/programmeContent.ts
+      - name: Targeted unit diagnostics
+        run: npm exec -- vitest run tests/app/microlearningRoute.test.tsx tests/app/microTrackRoute.test.tsx tests/programmes/programvareutviklingMicrolearning.test.ts
