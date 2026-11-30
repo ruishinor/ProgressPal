@@ -24,13 +24,13 @@ See [current state](docs/CURRENT_STATE.md) for release and candidate status. Fea
 
 The frontend uses React and TypeScript with Vite. Learning records are stored in IndexedDB through Dexie. The app reads saved records to calculate progress and show the next learning tasks. The optional account features use Nhost, with separate contracts for synchronization, backups and Guild data. In the account-first build, conflicting changes require an explicit choice rather than an automatic merge.
 
-## My contribution
+## Why I made these choices
 
-I developed the concept, define the learning flows and requirements, and shape the interface and progression system. I use the project alongside my own programming studies to explore how learning material can be made more approachable and progress easier to understand.
+ProgressPal started with my own experience of learning programming through CS50. I wanted a place where I could see what I had worked through, pick up where I left off and make it easier to keep studying. The RPG interface grew out of that idea, but the learning material and actual progress come first.
 
 ## Development approach
 
-The project involves substantial AI-assisted development. I direct the implementation, review behaviour, prioritise corrections and work on the content and user experience. Existing libraries handle the application framework, local database and validation. I am developing my understanding of these components through my studies and practical work.
+The RPG and Classic interfaces share the same learning records. Existing libraries handle the frontend, local storage and validation. Changes to learning material and functionality are tested against existing progress so that a new feature does not unnecessarily disrupt what someone has already done.
 
 ## Testing
 
@@ -43,9 +43,9 @@ The repository uses Vitest and Playwright alongside TypeScript, build, bundle-si
 - The app is not a course submission or certification system, an AI tutor or a media streaming service. Long-term educational outcomes have not been established.
 - ProgressPal is independent of Harvard, CS50, edX and OpenCourseWare.
 
-## What I learned
+## What I'm learning
 
-The project gives me a practical way to study how a frontend, a local database and application state fit together. I am particularly interested in how versioned records, explicit progress changes and recovery flows can prevent confusion or accidental loss, and how the interface can support learning without making the reward system the goal.
+I am learning how application state, a frontend and a local database fit together. Progress tracking has also made me think more about what should happen when records are changed, restored or synchronized, and how to make those actions understandable to the person using the app.
 
 ## Explore
 
