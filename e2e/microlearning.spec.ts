@@ -1773,18 +1773,20 @@ test.describe('«Utviklerblikk» at 360 x 560', () => {
     expect(await snapshotDatabase(page)).toBe(before);
   });
 
-  test('CS50x has neither the entry nor the track', async ({ page }) => {
+  test('CS50x opens the shared track without changing records', async ({
+    page,
+  }) => {
     await completeOnboarding(page);
     await page.goto('/rpg');
-    await expect(page.getByRole('navigation').first()).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: thinkingTrack!.title, exact: true }),
-    ).toHaveCount(0);
-    await page.goto(trackPath);
+    const before = await snapshotDatabase(page);
+    await page
+      .getByRole('link', { name: thinkingTrack!.title, exact: true })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Denne aktiviteten er ikke tilgjengelig her',
+      thinkingTrack!.title,
     );
-    await assertFits(page, 'CS50x track notice');
+    await assertFits(page, 'CS50x shared track');
+    expect(await snapshotDatabase(page)).toBe(before);
   });
 });
 

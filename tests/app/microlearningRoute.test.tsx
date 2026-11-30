@@ -227,6 +227,28 @@ describe('/rpg/micro and the active programme', () => {
 });
 
 describe('CS50x catalogue-based session availability', () => {
+  it('completes a native primer without changing learner records', async () => {
+    const user = userEvent.setup();
+    await onboard();
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await user.click(
+      await screen.findByRole('button', { name: /^Sequence and loops/ }),
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'A loop repeats its body',
+    );
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Neste' }));
+    await user.click(screen.getByRole('button', { name: '20 steps' }));
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Fullfør' }));
+    expect(
+      screen.getByRole('heading', { name: 'Økten er ferdig' }),
+    ).toBeInTheDocument();
+    expect(await snapshotDatabase()).toBe(before);
+  });
+
   it('opens only reached repetition and leaves the database unchanged', async () => {
     await onboard();
     await getSharedDatabase().progressEntries.bulkPut(
@@ -941,7 +963,7 @@ describe('the browser’s Back and Forward in Mikroøkt', () => {
     });
     await renderAppAtRoute('/rpg/micro?okt=variabler&kort=1');
     expect(
-      await screen.findByRole('heading', { name: 'Nothing to practise here' }),
+      await picker(),
     ).toBeInTheDocument();
     expect(screen.queryByText(learnCard!.title)).toBeNull();
   });

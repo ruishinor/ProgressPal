@@ -150,6 +150,9 @@ describe('the way in', () => {
     const entry = await screen.findByRole('link', { name: entryName });
 
     expect(entry).toHaveAttribute('href', trackPath);
+    for (const name of ['Pathways', 'Teknologioppslag', 'Mikroøkt']) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
     // Its own (i), beside the link and not inside it, opens on request.
     const info = screen.getByRole('button', { name: `Om ${track.title}` });
 
