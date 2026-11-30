@@ -35,8 +35,7 @@ import {
  * progress at all, groups all six activities under Generelt, plays each one
  * to "Husk dette"
  * with right and wrong answers, and leaves every learner store exactly as it
- * was (a database snapshot, as in the `/rpg/micro` tests). CS50x has neither
- * the entry nor the track. A new choice after a miss is the one retry; the
+ * was (a database snapshot, as in the `/rpg/micro` tests). CS50x can also open the shared track without changing its Campaign. A new choice after a miss is the one retry; the
  * browser's Back and Forward move between cards through the real router.
  */
 
@@ -162,23 +161,19 @@ describe('the way in', () => {
     ).not.toHaveTextContent(/XP, nivåer og Achievements/);
   });
 
-  it('gives CS50x no entry and no track', async () => {
+  it('opens the shared track from CS50x without changing learner records', async () => {
     await onboard();
-    await renderAppAtRoute('/rpg');
-    await waitFor(() => {
-      expect(
-        screen.getAllByRole('link', { name: 'Campaign' }).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(screen.queryByRole('link', { name: entryName })).toBeNull();
+    const before = await snapshotDatabase();
+    const home = await renderAppAtRoute('/rpg');
+    const entry = await screen.findByRole('link', { name: entryName });
+    expect(entry).toHaveAttribute('href', trackPath);
+    home.unmount();
 
     await renderAppAtRoute(trackPath);
     expect(
-      await screen.findByRole('heading', {
-        name: 'Denne aktiviteten er ikke tilgjengelig her',
-      }),
+      await screen.findByRole('heading', { name: track.title }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(track.sessions[0]!.title)).toBeNull();
+    expect(await snapshotDatabase()).toBe(before);
   });
 
   it('lists all six activities with no Campaign progress, outside the RPG shell', async () => {

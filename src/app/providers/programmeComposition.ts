@@ -17,7 +17,20 @@ function scopeOf(definition: ProgrammeDefinition): ProgrammeScope {
   let scope = scopesByDefinition.get(definition);
 
   if (scope === undefined) {
+    // Only the explicitly shared, stateless track crosses programme boundaries.
+    // Keep the authored bank, catalogue, and progression policy unchanged.
+    const sharedTrack = getProgrammeRegistry()
+      .definitions.find((entry) => entry.programmeId === 'programvareutvikling')
+      ?.content.microlearning?.tracks?.find(
+        (track) => track.id === 'tenk-som-en-utvikler',
+      );
+    const learningTracks = definition.content.microlearning?.tracks ?? [];
     scope = {
+      learningTracks:
+        sharedTrack === undefined ||
+        learningTracks.some((track) => track.id === sharedTrack.id)
+          ? learningTracks
+          : [...learningTracks, sharedTrack],
       catalogue: definition.catalogue,
       catalogueId: definition.catalogueId,
       content: definition.content,

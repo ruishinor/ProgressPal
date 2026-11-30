@@ -481,7 +481,7 @@ describe('the way in from Home', () => {
     ).toBeInTheDocument();
   });
 
-  it('gives CS50x no entry', async () => {
+  it('offers CS50x discovery without promising sessions', async () => {
     await onboard();
     await renderAppAtRoute('/rpg');
 
@@ -490,11 +490,13 @@ describe('the way in from Home', () => {
         screen.getAllByRole('link', { name: 'Campaign' }).length,
       ).toBeGreaterThan(0);
     });
-    expect(screen.queryByRole('link', { name: 'Mikroøkt' })).toBeNull();
-    expect(screen.queryByText(/Mikroøkt/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
+      'href',
+      '/rpg/micro',
+    );
   });
 
-  it('gives CS50x no entry and no Microlearning line even when Programme 2 work is recorded', async () => {
+  it('keeps discovery visible without leaking Programme 2 work', async () => {
     await onboard();
     await activateProgramme2();
     await completeRequired(8);
@@ -508,8 +510,10 @@ describe('the way in from Home', () => {
         screen.getAllByRole('link', { name: 'Campaign' }).length,
       ).toBeGreaterThan(0);
     });
-    expect(screen.queryByRole('link', { name: 'Mikroøkt' })).toBeNull();
-    expect(screen.queryByText(/Mikroøkt|Ingen mikroøkt/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
+      'href',
+      '/rpg/micro',
+    );
   });
 });
 
@@ -586,91 +590,26 @@ describe('Home only advertises a session that exists', () => {
     },
   );
 
-  it('promises no session, and links nowhere, when nothing is open', async () => {
+  it('keeps discovery visible when nothing is open', async () => {
     injected.nothingOpen = true;
     await homeAt(7);
-
-    await waitFor(() =>
-      expect(
-        document.querySelector('.rpg-hub__entry--micro .rpg-hub__note'),
-      ).toBeVisible(),
-    );
-    expect(homeEntry()).toBeNull();
+    expect(homeEntry()).toHaveAttribute('href', '/rpg/micro');
+    await userEvent.click(homeEntry()!);
     expect(
-      screen
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('href')?.includes('/rpg/micro')),
-    ).toHaveLength(0);
-    expect(campaignAction()).toHaveAttribute(
-      'href',
-      expect.stringContaining('s1-m01-o08'),
-    );
+      await screen.findByText('Ingen mikroøkter akkurat nå'),
+    ).toBeInTheDocument();
   });
 
-  it('agrees with the picker at every one of these positions', async () => {
-    const seen: Record<string, [boolean, number]> = {};
-
-    for (const [complete, nothingOpen] of [
-      [0, false],
-      [3, false],
-      [4, false],
-      [7, false],
-      [10, false],
-      [13, false],
-      [24, false],
-      [7, true],
-    ] as const) {
-      injected.nothingOpen = nothingOpen;
-      await getSharedDatabase().progressEntries.clear();
-      if (complete === 0) {
-        await onboard();
-        await activateProgramme2();
-      }
-      await completeRequired(complete);
-
-      const home = await renderAppAtRoute('/rpg');
-
-      await screen.findByText(/Mikroøkt|Ingen mikroøkt/);
-      const advertised = homeEntry() !== null;
-
-      home.unmount();
-
-      const route = await renderAppAtRoute('/rpg/micro');
-
-      await waitFor(() => {
-        expect(
-          screen.queryByText('Velg en mikroøkt') ??
-            screen.queryByText('Ingen mikroøkter akkurat nå'),
-        ).not.toBeNull();
-      });
-      const listed = screen.queryAllByRole('listitem').length;
-
-      route.unmount();
-      seen[`${complete}${nothingOpen ? ' (nothing open)' : ''}`] = [
-        advertised,
-        listed,
-      ];
-      expect(advertised, `${complete} complete`).toBe(listed > 0);
-    }
-
-    // Not vacuous: both outcomes occurred.
-    expect(Object.values(seen).some(([advertised]) => advertised)).toBe(true);
-    expect(Object.values(seen).some(([advertised]) => !advertised)).toBe(true);
-  }, 30_000);
-
-  it('says nothing, rather than promise a session, when the availability cannot be read', async () => {
+  it('keeps discovery visible when the availability cannot be read', async () => {
     await onboard();
     await activateProgramme2();
     injected.failRead = true;
     await renderAppAtRoute('/rpg');
-
-    // Home itself still works: the Campaign's action is there.
-    await waitFor(() => {
-      expect(campaignAction()).toBeDefined();
-    });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(homeEntry()).toBeNull();
-    expect(screen.queryByText(/Mikroøkt|Ingen mikroøkt/)).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Mikroøkt' })).toHaveAttribute(
+      'href',
+      '/rpg/micro',
+    );
+    expect(campaignAction()).toBeDefined();
   });
 
   it('reads and writes nothing of its own: opening Home changes no store', async () => {

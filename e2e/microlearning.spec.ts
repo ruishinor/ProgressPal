@@ -1327,17 +1327,29 @@ test.describe('the way into microlearning from Home', () => {
     }
   });
 
-  test('a CS50x learner is offered no microlearning', async ({ page }) => {
+  test('CS50x discovers both learning surfaces without borrowing Campaign sessions', async ({
+    page,
+  }) => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
     await page.goto('/rpg');
-
+    const micro = page.getByRole('link', { name: 'Mikroøkt', exact: true });
+    const track = page.getByRole('link', { name: 'Utviklerblikk', exact: true });
+    await expect(micro).toBeVisible();
+    await expect(track).toBeVisible();
+    await micro.click();
     await expect(
-      page.getByRole('link', { name: 'Campaign' }).first(),
+      page.getByRole('heading', { name: 'Nothing to practise here' }),
     ).toBeVisible();
+    await page.goto('/rpg/track/tenk-som-en-utvikler');
     await expect(
-      page.getByRole('link', { name: 'Mikroøkt', exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByText(/Mikroøkt|Ingen mikroøkt/)).toHaveCount(0);
+      page.getByRole('heading', { name: 'Utviklerblikk' }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: 'Utviklerblikk' }),
+    ).toBeVisible();
+    await page.goto('/rpg');
+    await expect(page.getByText('Lecture 0: Scratch')).toBeVisible();
   });
 });
 

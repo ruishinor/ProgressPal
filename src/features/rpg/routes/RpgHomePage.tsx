@@ -104,7 +104,8 @@ export function RpgHomePage() {
   const { hubState: state, refreshHub } =
     useOutletContext<RpgShellOutletContext>();
   const microOffer = useMicroOffer(scope, state.summary);
-  const tracks = scope.content.microlearning?.tracks ?? [];
+  const tracks =
+    scope.learningTracks ?? scope.content.microlearning?.tracks ?? [];
 
   if (state.status === 'loading' || state.summary === null) {
     if (state.status === 'error') {
@@ -256,9 +257,8 @@ export function RpgHomePage() {
             </div>
           )}
 
-          {/* Secondary learning surfaces; actual programme availability owns
-              whether Microlearning/tracks are offered. Independent (i)
-              disclosures never nest inside navigation links. */}
+          {/* Discovery is shared; Campaign availability is explained separately.
+              Independent (i) disclosures never nest inside navigation links. */}
           <div className="rpg-hub__module-context rpg-hub__learning" lang="nb">
             <h3>Lær og utforsk</h3>
             <div className="rpg-hub__entries rpg-hub__learning-grid">
@@ -281,26 +281,20 @@ export function RpgHomePage() {
                   trenger dem.
                 </RpgInfoNote>
               </div>
-              {microOffer === null ? null : (
-                <div className="rpg-hub__entry rpg-hub__entry--micro">
-                  {microOffer.primer || microOffer.repeat ? (
-                    <>
-                      <RpgButton href={rpgMicroPath} variant="secondary">
-                        Mikroøkt
-                      </RpgButton>
-                      <RpgInfoNote label="Om Mikroøkt" size="md">
-                        Korte oppgaver som hjelper deg å forberede deg på nytt
-                        stoff eller repetere det du har lært.
-                      </RpgInfoNote>
-                    </>
-                  ) : (
-                    <p className="rpg-hub__note">
-                      Ingen mikroøkt akkurat nå. Fortsett i Campaign for å åpne
-                      flere.
-                    </p>
-                  )}
-                </div>
-              )}
+              <div className="rpg-hub__entry rpg-hub__entry--micro">
+                <RpgButton href={rpgMicroPath} variant="secondary">
+                  Mikroøkt
+                </RpgButton>
+                <RpgInfoNote label="Om Mikroøkt" size="md">
+                  {scope.content.microlearning === undefined
+                    ? 'Dette programmet har ikke egne mikroøkter ennå. Du finner mikroøkter i Programvareutvikling.'
+                    : microOffer !== null &&
+                        !microOffer.primer &&
+                        !microOffer.repeat
+                      ? 'Ingen mikroøkt akkurat nå. Fortsett i Campaign for å åpne flere.'
+                      : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært. Åpne Mikroøkt for å se hva som er tilgjengelig.'}
+                </RpgInfoNote>
+              </div>
               {tracks.map((track) => (
                 <div
                   className={

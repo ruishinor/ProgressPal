@@ -79,7 +79,7 @@ export function MicrolearningPage({
     return (
       <Notice
         backLabel="Back to the Campaign"
-        context="The active programme has no microlearning sessions."
+        context="The active programme has no microlearning sessions. Choose Programvareutvikling in Settings to use its sessions."
         kindLabel="Microlearning"
         title="Nothing to practise here"
         withBack
