@@ -4,7 +4,7 @@
   "reviewer": "ChatGPT GPT-6.2 (implementer source review; not an independent reviewer)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "96710c2e7483fa1490b04fe4834749dcc61cce99",
+    "payloadTree": "76bd0f0c29385f6a9277d17b7c52674376e2bc00",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
@@ -15,7 +15,8 @@
       "Updated integration and browser expectations; execution has not been verified locally. Hosted gate remains required.",
       "Reviewed five lenses: architecture, product/pedagogy, persistence/security, tests and release reconciliation.",
       "First hosted pilot type-check identified one unused test import (TS6133); removed it and rebound the review. New candidate must pass validation.",
-      "Run 46513165797: lint passed, formatting failed in four changed files; E2E incorrectly applied no-scroll contract to the intentionally scrollable topic overview. Corrected formatting by source inspection, kept existing reachability and accessibility oracles, added native CS50x primer browser exercise, and made unavailable Campaign position fail closed. PR #124 merged at 21d46ce and reconciled as second parent; exact combined candidate certification required."
+      "Run 46513165797: lint passed, formatting failed in four changed files; E2E incorrectly applied no-scroll contract to the intentionally scrollable topic overview. Corrected formatting by source inspection, kept existing reachability and accessibility oracles, added native CS50x primer browser exercise, and made unavailable Campaign position fail closed. PR #124 merged at 21d46ce and reconciled as second parent; exact combined candidate certification required.",
+      "Follow-up repository-wide expectation search found a stale programme-level assertion requiring no CS50x bank. Replaced it with catalogue-local citations and explicit scope checks, and excluded the Git-only programme from shared-track composition. This closes an otherwise untested isolation edge."
     ]
   },
   "adversarialFindings": [

@@ -27,6 +27,7 @@ function scopeOf(definition: ProgrammeDefinition): ProgrammeScope {
     const learningTracks = definition.content.microlearning?.tracks ?? [];
     scope = {
       learningTracks:
+        definition.programmeId === 'git-github' ||
         sharedTrack === undefined ||
         learningTracks.some((track) => track.id === sharedTrack.id)
           ? learningTracks

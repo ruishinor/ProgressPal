@@ -64,3 +64,8 @@ the browser and treats unavailable Campaign positions as failed reads.
 PR #124 was independently certified and merged; this candidate incorporates
 that documentation-only change. Certification of this combined candidate is
 required before merge. No production deployment has been requested.
+
+The programme-definition tests now explicitly require native CS50x citations,
+shared track identity for the two primary programmes, and absence of that
+track in the isolated Git pathway scope. This replaces a stale assertion
+that CS50x must ship no microlearning bank.

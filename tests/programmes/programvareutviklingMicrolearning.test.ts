@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { resolveProgrammeScope } from '@/app/providers/programmeComposition';
+
 import {
   listMicroCards,
   listPrimerOnlyCards,
@@ -580,8 +582,37 @@ describe('availability against the real Campaign order', () => {
 });
 
 describe('programme isolation', () => {
-  it('ships no microlearning with CS50x', () => {
-    expect(cs50x2026Definition.content.microlearning).toBeUndefined();
+  it('ships native CS50x practice with catalogue-local citations', () => {
+    const native = cs50x2026Definition.content.microlearning!;
+    expect(native).toBeDefined();
+    expect(native).not.toBe(bank);
+    expect(() =>
+      validateProgrammeDefinition(cs50x2026Definition),
+    ).not.toThrow();
+    const modules = cs50x2026Definition.catalogue.units;
+    for (const session of [...native.sessions, ...(native.primers ?? [])]) {
+      for (const card of session.cards) {
+        const unit = modules.find(
+          (entry) => entry.id === card.source.moduleId,
+        );
+        expect(unit).toBeDefined();
+        for (const itemId of card.source.lessonUnitIds) {
+          expect(unit!.items.some((item) => item.id === itemId)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('shares the existing track without widening the isolated Git pathway', () => {
+    const cs50 = resolveProgrammeScope('cs50x');
+    const p2 = resolveProgrammeScope('programvareutvikling');
+    const git = resolveProgrammeScope('git-github');
+    expect(cs50.learningTracks).toContain(bank.tracks![0]);
+    expect(p2.learningTracks).toContain(bank.tracks![0]);
+    expect(git.learningTracks).toEqual([]);
+    expect(cs50.content.microlearning).not.toBe(p2.content.microlearning);
+    expect(git.content.microlearning).toBeUndefined();
+    expect(resolveProgrammeScope('cs50x')).toBe(cs50);
   });
 
   it('refuses a bank that cites modules the programme does not have', () => {

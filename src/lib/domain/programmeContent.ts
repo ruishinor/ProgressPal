@@ -131,7 +131,7 @@ export type ProgrammeContent = {
   readonly lessons?: LessonContentProvider;
   /**
    * The programme's curated, stateless microlearning sessions. Absent for a
-   * programme that ships none; such a programme has no microlearning surface.
+   * programme that ships none; discovery can remain visible without sessions.
    */
   readonly microlearning?: MicrolearningBank;
 };
