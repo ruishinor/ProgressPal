@@ -277,6 +277,8 @@ export type MicroPrimer = MicroSession & {
 };
 
 export type MicrolearningBank = {
+  /** Optional disclosure of intentionally limited curriculum coverage. */
+  readonly coverageNote?: string;
   /** Reinforcement ("Repeter"): retrieval of material the learner has worked on. */
   readonly sessions: readonly MicroSession[];
   /** Preparation ("Forbered deg"), in Campaign order. Optional. */
@@ -719,6 +721,9 @@ export function findMicrolearningBankIssues(
   const cardIds = new Set<string>();
   const sessionIds = new Set<string>();
 
+  if (bank.coverageNote?.trim() === '') {
+    issues.push('microlearning coverage note is empty');
+  }
   if (bank.sessions.length === 0) {
     issues.push('microlearning bank has no sessions');
   }

@@ -169,6 +169,9 @@ describe('the way in', () => {
     const home = await renderAppAtRoute('/rpg');
     const entry = await screen.findByRole('link', { name: entryName });
     expect(entry).toHaveAttribute('href', trackPath);
+    for (const name of ['Pathways', 'Teknologioppslag', 'Mikroøkt']) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
     home.unmount();
 
     await renderAppAtRoute(trackPath);

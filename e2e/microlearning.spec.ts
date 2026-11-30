@@ -1327,7 +1327,7 @@ test.describe('the way into microlearning from Home', () => {
     }
   });
 
-  test('CS50x discovers both learning surfaces without borrowing Campaign sessions', async ({
+  test('CS50x discovers both learning surfaces without borrowing Programme 2 sessions', async ({
     page,
   }) => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });

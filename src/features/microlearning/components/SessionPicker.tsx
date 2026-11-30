@@ -46,12 +46,14 @@ function useStartRow(onPick: (sessionId: string) => void) {
  * them on a screen of their own (`RepeatList`).
  */
 export function SessionPicker({
+  coverageNote,
   onPick,
   onShowRepeat,
   primer,
   repeat,
   someRepeatLocked,
 }: {
+  coverageNote?: string;
   onPick: (sessionId: string) => void;
   /** Set when «Øv igjen» has its own screen. */
   onShowRepeat?: () => void;
@@ -64,7 +66,10 @@ export function SessionPicker({
 
   return (
     <CardFrame
-      context={someRepeatLocked && repeat.length > 0 ? moreLater : undefined}
+      context={
+        coverageNote ??
+        (someRepeatLocked && repeat.length > 0 ? moreLater : undefined)
+      }
       kindLabel="Mikroøkter"
       title="Velg en mikroøkt"
     >

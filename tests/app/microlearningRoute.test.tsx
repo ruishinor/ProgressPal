@@ -221,7 +221,27 @@ describe('/rpg/micro and the active programme', () => {
       screen.getByRole('button', { name: /^Sequence and loops/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Følg variablene')).toBeNull();
-    expect(screen.queryByText('Repeter')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(await snapshotDatabase()).toBe(before);
+  });
+});
+
+describe('CS50x catalogue-based session availability', () => {
+  it('opens only reached repetition and leaves the database unchanged', async () => {
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(['week-0-lecture'], 'completed'),
+    );
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    expect(
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Variables in C/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Følg variablene')).toBeNull();
     expect(await snapshotDatabase()).toBe(before);
   });
 });
@@ -511,7 +531,7 @@ describe('the way in from Home', () => {
   });
 });
 
-describe('Home only advertises a session that exists', () => {
+describe('Home discovery and session availability stay distinct', () => {
   const homeEntry = () => screen.queryByRole('link', { name: 'Mikroøkt' });
   const campaignAction = () =>
     screen
@@ -587,8 +607,11 @@ describe('Home only advertises a session that exists', () => {
   it('keeps discovery visible when nothing is open', async () => {
     injected.nothingOpen = true;
     await homeAt(7);
-    expect(homeEntry()).toHaveAttribute('href', '/rpg/micro');
-    await userEvent.click(homeEntry()!);
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
+    await expectMicroHelpOpens();
+    expect(await screen.findByText(/Ingen mikroøkt akkurat nå/)).toBeVisible();
+    await userEvent.click(entry);
     expect(
       await screen.findByText('Ingen mikroøkter akkurat nå'),
     ).toBeInTheDocument();
@@ -604,6 +627,10 @@ describe('Home only advertises a session that exists', () => {
       '/rpg/micro',
     );
     expect(campaignAction()).toBeDefined();
+    await expectMicroHelpOpens();
+    expect(
+      await screen.findByText(/Vi kunne ikke lese tilgjengelige mikroøkter/),
+    ).toBeVisible();
   });
 
   it('reads and writes nothing of its own: opening Home changes no store', async () => {

@@ -148,6 +148,7 @@ const variables: MicroSession = {
 };
 
 export const cs50Microlearning: MicrolearningBank = {
+  coverageNote: 'Foreløpig: Week 0 (Scratch) og Week 1 (C).',
   sessions: [sequence, variables],
   primers: [
     {

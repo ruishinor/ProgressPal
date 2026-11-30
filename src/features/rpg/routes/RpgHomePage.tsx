@@ -57,15 +57,15 @@ function hasLocalActivity(summary: RpgHubSummary) {
 /**
  * What the Microlearning line on Home may promise, from the very function that
  * fills the `/rpg/micro` picker (a read, nothing written). `null` until it has
- * answered for the current summary, when the programme ships no bank, and when
- * the answer failed: Home then says nothing rather than advertise a session
- * that may not exist, and the quest above is never held up waiting for it.
+ * answered for the current summary or when the programme ships no bank.
+ * The discovery link stays available even if no session is currently open.
  */
 function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
   const hasBank = scope.content.microlearning !== undefined;
   const [read, setRead] = useState<{
     availability: RpgMicroAvailability;
     summary: RpgHubSummary;
+    scope: ProgrammeScope;
   } | null>(null);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
 
     void loadRpgMicroAvailability(scope).then((availability) => {
       if (active) {
-        setRead({ availability, summary });
+        setRead({ availability, summary, scope });
       }
     });
 
@@ -85,17 +85,18 @@ function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
     };
   }, [hasBank, scope, summary]);
 
-  if (read === null || read.summary !== summary) {
+  if (read === null || read.summary !== summary || read.scope !== scope) {
     return null;
   }
   const { availability } = read;
 
   return availability.status === 'ready'
     ? {
+        status: 'ready' as const,
         primer: availability.primerId !== null,
         repeat: availability.repeatSessions.length > 0,
       }
-    : null;
+    : { status: 'failed' as const };
 }
 
 export function RpgHomePage() {
@@ -104,6 +105,7 @@ export function RpgHomePage() {
   const { hubState: state, refreshHub } =
     useOutletContext<RpgShellOutletContext>();
   const microOffer = useMicroOffer(scope, state.summary);
+  const coverageNote = scope.content.microlearning?.coverageNote;
   const tracks =
     scope.learningTracks ?? scope.content.microlearning?.tracks ?? [];
 
@@ -288,11 +290,14 @@ export function RpgHomePage() {
                 <RpgInfoNote label="Om Mikroøkt" size="md">
                   {scope.content.microlearning === undefined
                     ? 'Dette programmet har ikke egne mikroøkter ennå.'
-                    : microOffer !== null &&
-                        !microOffer.primer &&
-                        !microOffer.repeat
-                      ? 'Ingen mikroøkt akkurat nå. Fortsett i Campaign for å åpne flere.'
-                      : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært.'}
+                    : microOffer?.status === 'failed'
+                      ? 'Vi kunne ikke lese tilgjengelige mikroøkter akkurat nå.'
+                      : microOffer?.status === 'ready' &&
+                          !microOffer.primer &&
+                          !microOffer.repeat
+                        ? 'Ingen mikroøkt akkurat nå.'
+                        : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært.'}
+                  {coverageNote === undefined ? null : ` ${coverageNote}`}
                 </RpgInfoNote>
               </div>
               {tracks.map((track) => (

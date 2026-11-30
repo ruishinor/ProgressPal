@@ -128,7 +128,10 @@ export function MicrolearningPage({
     return (
       <Notice
         backLabel="Til startsiden"
-        context="Her kan du øve på det du har lært og se hva som kommer. Ikke alle deler av programmet har egne mikroøkter."
+        context={
+          bank.coverageNote ??
+          'Her kan du øve på det du har lært og se hva som kommer. Flere øvelser blir tilgjengelige etter hvert som du går videre i programmet.'
+        }
         kindLabel="Mikroøkter"
         title="Ingen mikroøkter akkurat nå"
         withBack
@@ -170,6 +173,7 @@ export function MicrolearningPage({
       ) : (
         <MicroShell closeTo={rpgRoutePath}>
           <SessionPicker
+            coverageNote={bank.coverageNote}
             onPick={pick}
             onShowRepeat={apart ? () => onStep({ list: 'repeat' }) : undefined}
             primer={primer}
