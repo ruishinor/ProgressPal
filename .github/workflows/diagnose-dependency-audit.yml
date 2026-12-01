@@ -1,0 +1,30 @@
+name: Temporary dependency advisory diagnostics
+on:
+  pull_request:
+    branches: [master]
+    paths: ['.github/workflows/diagnose-dependency-audit.yml', 'package-lock.json']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.head_ref == 'fix/pp-release-audit-diagnostics-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Retrieve exact audit findings
+        run: |
+          npm --version
+          npm audit --package-lock-only --ignore-scripts --audit-level=moderate --json --include=dev --include=optional --include=peer > "$RUNNER_TEMP/audit.json" || status=$?
+          node --input-type=module - "$RUNNER_TEMP/audit.json" <<'JS'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          if (report.error || !report.metadata?.vulnerabilities) throw new Error('Invalid audit response');
+          console.log(JSON.stringify({ counts: report.metadata.vulnerabilities, vulnerabilities: Object.values(report.vulnerabilities ?? {}).map(v => ({name:v.name, severity:v.severity, range:v.range, via:v.via.map(a => typeof a === 'string' ? a : ({title:a.title,url:a.url,range:a.range,severity:a.severity})), fixAvailable:v.fixAvailable})) }, null, 2));
+          JS
+          exit "${status:-0}"
