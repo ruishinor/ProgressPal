@@ -134,20 +134,6 @@ export async function selectCertification() {
         env: auditEnv,
         timeoutMs: 60_000,
       });
-      // Report public package identifiers and severities, not the raw audit
-      // response, so a blocked release can be diagnosed without weakening it.
-      try {
-        const report = JSON.parse(outcome.stdout);
-        const affected = Object.entries(report.vulnerabilities ?? {})
-          .filter(([, entry]) =>
-            ['moderate', 'high', 'critical'].includes(entry?.severity),
-          )
-          .map(([name, entry]) => ({ name, severity: entry.severity }));
-        if (affected.length)
-          console.error(JSON.stringify({ auditAffectedPackages: affected }));
-      } catch {
-        // The existing classifier handles malformed or unavailable reports.
-      }
       return {
         label: 'fresh dependency audit',
         exitCode: outcome.code,
