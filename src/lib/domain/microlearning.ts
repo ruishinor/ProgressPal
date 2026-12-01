@@ -1,7 +1,7 @@
 /**
  * Neutral microlearning contracts. A programme may own a small, curated bank of
  * stateless practice cards (`ProgrammeContent.microlearning`); programmes that
- * ship none simply have no microlearning surface. These are content shapes
+ * ship none have discovery but no programme-specific sessions. These are content shapes
  * only: nothing here is a learner record, and no card result is ever stored.
  * The validator is a pure function so a programme definition fails closed at
  * load time when its bank is malformed or points at material that is not in
@@ -277,6 +277,8 @@ export type MicroPrimer = MicroSession & {
 };
 
 export type MicrolearningBank = {
+  /** Optional disclosure of intentionally limited curriculum coverage. */
+  readonly coverageNote?: string;
   /** Reinforcement ("Repeter"): retrieval of material the learner has worked on. */
   readonly sessions: readonly MicroSession[];
   /** Preparation ("Forbered deg"), in Campaign order. Optional. */
@@ -379,10 +381,22 @@ export function listReinforcementSessions(
   index: Pick<ProgrammeContentIndex, 'modules' | 'units'>,
   position: CampaignPosition,
 ): MicroSession[] {
+  return listReinforcementSessionsForItems(
+    bank,
+    mapLessonUnitsToCampaignItems(index),
+    position,
+  );
+}
+
+/** For catalogues with directly cited items rather than packaged lessons. */
+export function listReinforcementSessionsForItems(
+  bank: MicrolearningBank,
+  itemOfUnit: ReadonlyMap<string, string>,
+  position: CampaignPosition,
+): MicroSession[] {
   if (position.state !== 'ready') {
     return [];
   }
-  const itemOfUnit = mapLessonUnitsToCampaignItems(index);
   const reached = new Set(
     position.quests.filter((quest) => quest.reached).map((quest) => quest.id),
   );
@@ -707,6 +721,9 @@ export function findMicrolearningBankIssues(
   const cardIds = new Set<string>();
   const sessionIds = new Set<string>();
 
+  if (bank.coverageNote?.trim() === '') {
+    issues.push('microlearning coverage note is empty');
+  }
   if (bank.sessions.length === 0) {
     issues.push('microlearning bank has no sessions');
   }

@@ -12,6 +12,7 @@ import {
   cs50XpPolicy,
 } from './policy';
 import { cs50StudyGuides } from './studyGuides';
+import { cs50Microlearning } from './microlearning';
 import { cs50Terminology } from './terminology';
 
 /**
@@ -39,5 +40,6 @@ export const cs50x2026Definition: ProgrammeDefinition =
       externalResources: cs50ExternalResources,
       studyGuides: cs50StudyGuides,
       terminology: cs50Terminology,
+      microlearning: cs50Microlearning,
     },
   });

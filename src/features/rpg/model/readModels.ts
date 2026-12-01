@@ -40,6 +40,7 @@ import {
 } from '@/lib/db';
 import {
   listReinforcementSessions,
+  listReinforcementSessionsForItems,
   selectPrimer,
   type AchievementDefinition,
   type AchievementUnlock,
@@ -789,6 +790,10 @@ export function buildRpgHubSummary(
   }, 0);
 
   return {
+    campaignPosition: projectCampaignPosition(
+      courseMapSummary.modules,
+      recommendation,
+    ),
     recommendation,
     courseProgress: {
       completedRequiredItemCount: courseMapSummary.completedRequiredItemCount,
@@ -860,6 +865,10 @@ function buildRpgHubSummaryFromReadData(
   );
 
   return {
+    campaignPosition: projectCampaignPosition(
+      courseMapSummary.modules,
+      recommendation,
+    ),
     recommendation,
     courseProgress: {
       completedRequiredItemCount: courseMapSummary.completedRequiredItemCount,
@@ -1150,6 +1159,13 @@ export async function loadRpgCampaignPosition(
   );
   const recommendation = selectQuestRecommendation(modules, data);
 
+  return projectCampaignPosition(modules, recommendation);
+}
+
+function projectCampaignPosition(
+  modules: readonly RpgModuleSummary[],
+  recommendation: RpgQuestRecommendation,
+): CampaignPosition {
   return {
     state: recommendation.state === 'unavailable' ? 'unavailable' : 'ready',
     quests: modules
@@ -1187,21 +1203,44 @@ export type RpgMicroAvailability =
 export async function loadRpgMicroAvailability(
   scope: ProgrammeScope,
   options: RpgReadModelOptions = {},
+  campaignPosition?: CampaignPosition,
 ): Promise<RpgMicroAvailability> {
   const bank = scope.content.microlearning;
   const provider = scope.content.lessons;
 
-  if (bank === undefined || provider === undefined) {
+  if (bank === undefined) {
     return { status: 'failed' };
   }
 
   try {
+    if (provider === undefined) {
+      const position =
+        campaignPosition ?? (await loadRpgCampaignPosition(scope, options));
+      if (position.state !== 'ready') {
+        return { status: 'failed' };
+      }
+      const items = new Map(
+        scope.catalogue.units.flatMap((unit) =>
+          unit.items.map((item) => [item.id, item.id] as const),
+        ),
+      );
+      return {
+        status: 'ready',
+        primerId: selectPrimer(bank, position)?.id ?? null,
+        repeatSessions: listReinforcementSessionsForItems(
+          bank,
+          items,
+          position,
+        ),
+      };
+    }
+
     const [index, position] = await Promise.all([
       provider.loadIndex(),
-      loadRpgCampaignPosition(scope, options),
+      campaignPosition ?? loadRpgCampaignPosition(scope, options),
     ]);
 
-    if (index.status !== 'ready') {
+    if (index.status !== 'ready' || position.state !== 'ready') {
       return { status: 'failed' };
     }
 

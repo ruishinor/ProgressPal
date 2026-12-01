@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,7 +77,11 @@ async function renderAppAtRoute(route: string, state?: unknown) {
 // can be made empty (no primer, no Repeter: no real Programme 2 position is
 // that, since reached topics always repeat); everything else is the real
 // module.
-const injected = vi.hoisted(() => ({ failRead: false, nothingOpen: false }));
+const injected = vi.hoisted(() => ({
+  failRead: false,
+  failAvailability: false,
+  nothingOpen: false,
+}));
 
 vi.mock('@/lib/domain', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/domain')>();
@@ -86,8 +90,14 @@ vi.mock('@/lib/domain', async (importOriginal) => {
     ...actual,
     listReinforcementSessions: (
       ...args: Parameters<typeof actual.listReinforcementSessions>
-    ) =>
-      injected.nothingOpen ? [] : actual.listReinforcementSessions(...args),
+    ) => {
+      if (injected.failAvailability) {
+        throw new Error('availability could not be derived');
+      }
+      return injected.nothingOpen
+        ? []
+        : actual.listReinforcementSessions(...args);
+    },
     selectPrimer: (...args: Parameters<typeof actual.selectPrimer>) =>
       injected.nothingOpen ? undefined : actual.selectPrimer(...args),
   };
@@ -124,6 +134,7 @@ function servePackagedContent() {
 beforeEach(() => {
   guardTime = 0;
   injected.failRead = false;
+  injected.failAvailability = false;
   injected.nothingOpen = false;
   servePackagedContent();
   closeSharedDatabase();
@@ -197,38 +208,74 @@ const rows = () => screen.getAllByRole('listitem');
 const repeatNote = 'Flere øvelser kommer når du går videre i programmet.';
 
 describe('/rpg/micro and the active programme', () => {
-  it('shows a notice, and none of Programme 2’s cards, while CS50x is active', async () => {
+  it('opens CS50x preparation with no Programme 2 cards', async () => {
     await onboard();
     await renderAppAtRoute('/rpg/micro');
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Nothing to practise here' }),
-      ).toBeInTheDocument();
-    });
-    expect(screen.queryByText('Følg variablene')).toBeNull();
-    expect(screen.queryByText(/Velg en mikroøkt/)).toBeNull();
-    expect(screen.queryByText('Forbered deg')).toBeNull();
+    await picker();
     expect(
-      screen.getByRole('link', { name: 'Back to the Campaign' }),
-    ).toHaveAttribute('href', '/rpg');
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Følg variablene')).toBeNull();
   });
 
-  it('gives CS50x no sessions even for a learner whose Programme 2 work would open them', async () => {
+  it('does not use Programme 2 progress to open CS50x repetition', async () => {
     await onboard();
     await activateProgramme2();
     await completeRequired(24);
-    // Back to CS50x: the progress is Programme 2's and must not matter.
     await enrolAndSwitchActiveProgramme('cs50x', {
       seed: registry.getByProgrammeId('cs50x').catalogue,
     });
+    const before = await snapshotDatabase();
     await renderAppAtRoute('/rpg/micro');
-
+    await picker();
     expect(
-      await screen.findByRole('heading', { name: 'Nothing to practise here' }),
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Følg variablene')).toBeNull();
-    expect(screen.queryByText('Repeter')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(await snapshotDatabase()).toBe(before);
+  });
+});
+
+describe('CS50x catalogue-based session availability', () => {
+  it('completes a native primer without changing learner records', async () => {
+    const user = userEvent.setup();
+    await onboard();
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await user.click(
+      await screen.findByRole('button', { name: /^Sequence and loops/ }),
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'A loop repeats its body',
+    );
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Neste' }));
+    await user.click(screen.getByRole('button', { name: '20 steps' }));
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Fullfør' }));
+    expect(
+      screen.getByRole('heading', { name: 'Økten er ferdig' }),
+    ).toBeInTheDocument();
+    expect(await snapshotDatabase()).toBe(before);
+  });
+
+  it('opens only reached repetition and leaves the database unchanged', async () => {
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(['week-0-lecture'], 'completed'),
+    );
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    expect(
+      screen.getByRole('button', { name: /^Sequence and loops/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Variables in C/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Følg variablene')).toBeNull();
+    expect(await snapshotDatabase()).toBe(before);
   });
 });
 
@@ -481,20 +528,15 @@ describe('the way in from Home', () => {
     ).toBeInTheDocument();
   });
 
-  it('gives CS50x no entry', async () => {
+  it('offers CS50x discovery', async () => {
     await onboard();
     await renderAppAtRoute('/rpg');
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByRole('link', { name: 'Campaign' }).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(screen.queryByRole('link', { name: 'Mikroøkt' })).toBeNull();
-    expect(screen.queryByText(/Mikroøkt/)).toBeNull();
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
   });
 
-  it('gives CS50x no entry and no Microlearning line even when Programme 2 work is recorded', async () => {
+  it('keeps discovery visible without leaking Programme 2 work', async () => {
     await onboard();
     await activateProgramme2();
     await completeRequired(8);
@@ -503,17 +545,12 @@ describe('the way in from Home', () => {
     });
     await renderAppAtRoute('/rpg');
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByRole('link', { name: 'Campaign' }).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(screen.queryByRole('link', { name: 'Mikroøkt' })).toBeNull();
-    expect(screen.queryByText(/Mikroøkt|Ingen mikroøkt/)).toBeNull();
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
   });
 });
 
-describe('Home only advertises a session that exists', () => {
+describe('Home discovery and session availability stay distinct', () => {
   const homeEntry = () => screen.queryByRole('link', { name: 'Mikroøkt' });
   const campaignAction = () =>
     screen
@@ -586,91 +623,32 @@ describe('Home only advertises a session that exists', () => {
     },
   );
 
-  it('promises no session, and links nowhere, when nothing is open', async () => {
+  it('keeps discovery visible when nothing is open', async () => {
     injected.nothingOpen = true;
     await homeAt(7);
-
-    await waitFor(() =>
-      expect(
-        document.querySelector('.rpg-hub__entry--micro .rpg-hub__note'),
-      ).toBeVisible(),
-    );
-    expect(homeEntry()).toBeNull();
+    const entry = await screen.findByRole('link', { name: 'Mikroøkt' });
+    expect(entry).toHaveAttribute('href', '/rpg/micro');
+    await expectMicroHelpOpens();
+    expect(await screen.findByText(/Ingen mikroøkt akkurat nå/)).toBeVisible();
+    await userEvent.click(entry);
     expect(
-      screen
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('href')?.includes('/rpg/micro')),
-    ).toHaveLength(0);
-    expect(campaignAction()).toHaveAttribute(
-      'href',
-      expect.stringContaining('s1-m01-o08'),
-    );
+      await screen.findByText('Ingen mikroøkter akkurat nå'),
+    ).toBeInTheDocument();
   });
 
-  it('agrees with the picker at every one of these positions', async () => {
-    const seen: Record<string, [boolean, number]> = {};
-
-    for (const [complete, nothingOpen] of [
-      [0, false],
-      [3, false],
-      [4, false],
-      [7, false],
-      [10, false],
-      [13, false],
-      [24, false],
-      [7, true],
-    ] as const) {
-      injected.nothingOpen = nothingOpen;
-      await getSharedDatabase().progressEntries.clear();
-      if (complete === 0) {
-        await onboard();
-        await activateProgramme2();
-      }
-      await completeRequired(complete);
-
-      const home = await renderAppAtRoute('/rpg');
-
-      await screen.findByText(/Mikroøkt|Ingen mikroøkt/);
-      const advertised = homeEntry() !== null;
-
-      home.unmount();
-
-      const route = await renderAppAtRoute('/rpg/micro');
-
-      await waitFor(() => {
-        expect(
-          screen.queryByText('Velg en mikroøkt') ??
-            screen.queryByText('Ingen mikroøkter akkurat nå'),
-        ).not.toBeNull();
-      });
-      const listed = screen.queryAllByRole('listitem').length;
-
-      route.unmount();
-      seen[`${complete}${nothingOpen ? ' (nothing open)' : ''}`] = [
-        advertised,
-        listed,
-      ];
-      expect(advertised, `${complete} complete`).toBe(listed > 0);
-    }
-
-    // Not vacuous: both outcomes occurred.
-    expect(Object.values(seen).some(([advertised]) => advertised)).toBe(true);
-    expect(Object.values(seen).some(([advertised]) => !advertised)).toBe(true);
-  }, 30_000);
-
-  it('says nothing, rather than promise a session, when the availability cannot be read', async () => {
+  it('keeps discovery visible when the availability cannot be read', async () => {
     await onboard();
     await activateProgramme2();
-    injected.failRead = true;
+    injected.failAvailability = true;
     await renderAppAtRoute('/rpg');
-
-    // Home itself still works: the Campaign's action is there.
-    await waitFor(() => {
-      expect(campaignAction()).toBeDefined();
-    });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(homeEntry()).toBeNull();
-    expect(screen.queryByText(/Mikroøkt|Ingen mikroøkt/)).toBeNull();
+    expect(
+      await screen.findByRole('link', { name: 'Mikroøkt' }),
+    ).toHaveAttribute('href', '/rpg/micro');
+    expect(campaignAction()).toBeDefined();
+    await expectMicroHelpOpens();
+    expect(
+      await screen.findByText(/Vi kunne ikke lese tilgjengelige mikroøkter/),
+    ).toBeVisible();
   });
 
   it('reads and writes nothing of its own: opening Home changes no store', async () => {
@@ -980,9 +958,7 @@ describe('the browser’s Back and Forward in Mikroøkt', () => {
       seed: registry.getByProgrammeId('cs50x').catalogue,
     });
     await renderAppAtRoute('/rpg/micro?okt=variabler&kort=1');
-    expect(
-      await screen.findByRole('heading', { name: 'Nothing to practise here' }),
-    ).toBeInTheDocument();
+    expect(await picker()).toBeInTheDocument();
     expect(screen.queryByText(learnCard!.title)).toBeNull();
   });
 });

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "module": "pp-r01-r07-feature-availability",
+  "reviewer": "ChatGPT GPT-6.2 (implementer source review; not an independent reviewer)",
+  "binding": {
+    "kind": "payload-tree",
+    "payloadTree": "4befd75ef92195a606c5c1861054bfd3bfac92b3",
+    "excludedPath": "docs/release-reviews"
+  },
+  "reviewScope": {
+    "summary": "Source review for programme boundaries, discovery, native CS50x practice, learner record preservation and regression expectations. Proceed to hosted validation, not unconditional production acceptance.",
+    "evidence": [
+      "Reviewed canonical baseline, prior programme-scoping decisions and current route composition.",
+      "Reviewed catalogue citations, availability gating and existing database, backup and account snapshot validation paths.",
+      "Updated integration and browser expectations; execution has not been verified locally. Hosted gate remains required.",
+      "Reviewed five lenses: architecture, product/pedagogy, persistence/security, tests and release reconciliation.",
+      "First hosted pilot type-check identified one unused test import (TS6133); removed it and rebound the review. New candidate must pass validation.",
+      "Run 46513165797: lint passed, formatting failed in four changed files; E2E incorrectly applied no-scroll contract to the intentionally scrollable topic overview. Corrected formatting by source inspection, kept existing reachability and accessibility oracles, added native CS50x primer browser exercise, and made unavailable Campaign position fail closed. PR #124 merged at 21d46ce and reconciled as second parent; exact combined candidate certification required.",
+      "Follow-up repository-wide expectation search found a stale programme-level assertion requiring no CS50x bank. Replaced it with catalogue-local citations and explicit scope checks, and excluded the Git-only programme from shared-track composition. This closes an otherwise untested isolation edge.",
+      "Diagnostic PR #126 run 46518542023 job 142200685732 supplied locked Prettier diff and 137/139 focused passing tests; two Home discovery assertions synchronized against the navigation instead of the actual target and now await the Mikroøkt link. Full certification remains required.",
+      "Exact b59fdb7 full run 46519213853 passed all three browser shards but failed A7 Hub read-budget unit test (two educational transactions, expected one); pilot run 46519213862 passed. Project Campaign position from existing Hub aggregate and reuse for availability instead of a second read. Direct routes retain fresh scoped read; failure injection updated; A7 budget unchanged. Corrected candidate requires hosted certification."
+    ]
+  },
+  "adversarialFindings": [
+    {
+      "id": "PP-R03-1",
+      "severity": "P1",
+      "description": "Shared track was inaccessible outside its original programme.",
+      "resolution": "Compose the existing stateless track at the app boundary; preserve content and route identity.",
+      "status": "resolved"
+    },
+    {
+      "id": "PP-R04-1",
+      "severity": "P1",
+      "description": "Programme 2 content and progress must not unlock CS50x sessions.",
+      "resolution": "Use catalogue-local citations and reached-item mapping; preserve separate banks and fail-closed route gating. New and existing test oracles require hosted execution.",
+      "status": "resolved"
+    },
+    {
+      "id": "PP-R04-2",
+      "severity": "P2",
+      "description": "CS50x starter content does not cover the entire course; interface language is mixed.",
+      "resolution": "Explicitly disclose Week 0–1 coverage; use original English exercises and existing Norwegian microlearning controls. Full curriculum coverage and localization are separate content work.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "PP-R05-1",
+      "severity": "P2",
+      "description": "Live learner storage and account reconciliation were not observed.",
+      "resolution": "No changes to persistence, schemas, backup or account policies. Existing storage tests and production test-profile smoke remain required.",
+      "status": "accepted-risk"
+    }
+  ],
+  "retrospective": {
+    "decision": "proceed",
+    "summary": "The source candidate is bounded and ready for the normal technical release gate. Do not bypass failed or pending checks, and do not infer production acceptance from this review."
+  }
+}

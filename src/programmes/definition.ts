@@ -397,7 +397,31 @@ export function validateProgrammeDefinition(
   issues.push(...findLessonProviderIssues(definition));
 
   if (content.microlearning !== undefined) {
-    issues.push(...findMicrolearningBankIssues(content.microlearning, unitIds));
+    const bank = content.microlearning;
+    issues.push(...findMicrolearningBankIssues(bank, unitIds));
+    // A catalogue-only programme has no lesson index. Its citations must
+    // instead resolve directly to items in their own catalogue unit.
+    if (content.lessons === undefined) {
+      for (const session of [...bank.sessions, ...(bank.primers ?? [])]) {
+        for (const card of session.cards) {
+          const unit = definition.catalogue.units.find(
+            (entry) => entry.id === card.source.moduleId,
+          );
+          if (
+            !card.source.lessonUnitIds.every((id) =>
+              unit?.items.some((item) => item.id === id),
+            )
+          ) {
+            issues.push(`card "${card.id}" has an invalid catalogue citation`);
+          }
+        }
+      }
+      for (const primer of bank.primers ?? []) {
+        if (!primer.prepares.every((id) => itemIds.has(id))) {
+          issues.push(`primer "${primer.id}" cites an unknown catalogue item`);
+        }
+      }
+    }
   }
 
   if (issues.length > 0) {

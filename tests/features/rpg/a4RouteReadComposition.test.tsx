@@ -57,6 +57,11 @@ vi.mock('@/features/rpg/model/readModels', async (importOriginal) => {
 });
 
 const emptyHubSummary = {
+  campaignPosition: {
+    state: 'unavailable' as const,
+    quests: [],
+    currentQuestId: null,
+  },
   recommendation: {
     state: 'unavailable' as const,
     quest: null,

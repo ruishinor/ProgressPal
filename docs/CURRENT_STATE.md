@@ -1,5 +1,11 @@
 # ProgressPal current state
 
+**PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
+Utviklerblikk discovery and programme-specific Mikroøkt are separated.
+CS50x gains a Week 0–1 starter bank; remaining weeks are not covered by
+that bank. See [feature availability audit](feature-availability.md).
+Candidate validation and production promotion require the release gate.
+
 **Consolidated teaching upgrade — release candidate, 2026-11-28.**
 Combines Git & GitHub Pathways (#119), Campaign M01 (#117), Campaign M02
 (#116) and Utviklerblikk (#115). The three previously green candidates are

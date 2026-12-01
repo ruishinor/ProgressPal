@@ -57,15 +57,15 @@ function hasLocalActivity(summary: RpgHubSummary) {
 /**
  * What the Microlearning line on Home may promise, from the very function that
  * fills the `/rpg/micro` picker (a read, nothing written). `null` until it has
- * answered for the current summary, when the programme ships no bank, and when
- * the answer failed: Home then says nothing rather than advertise a session
- * that may not exist, and the quest above is never held up waiting for it.
+ * answered for the current summary or when the programme ships no bank.
+ * The discovery link stays available even if no session is currently open.
  */
 function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
   const hasBank = scope.content.microlearning !== undefined;
   const [read, setRead] = useState<{
     availability: RpgMicroAvailability;
     summary: RpgHubSummary;
+    scope: ProgrammeScope;
   } | null>(null);
 
   useEffect(() => {
@@ -74,28 +74,31 @@ function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
     }
     let active = true;
 
-    void loadRpgMicroAvailability(scope).then((availability) => {
-      if (active) {
-        setRead({ availability, summary });
-      }
-    });
+    void loadRpgMicroAvailability(scope, {}, summary.campaignPosition).then(
+      (availability) => {
+        if (active) {
+          setRead({ availability, summary, scope });
+        }
+      },
+    );
 
     return () => {
       active = false;
     };
   }, [hasBank, scope, summary]);
 
-  if (read === null || read.summary !== summary) {
+  if (read === null || read.summary !== summary || read.scope !== scope) {
     return null;
   }
   const { availability } = read;
 
   return availability.status === 'ready'
     ? {
+        status: 'ready' as const,
         primer: availability.primerId !== null,
         repeat: availability.repeatSessions.length > 0,
       }
-    : null;
+    : { status: 'failed' as const };
 }
 
 export function RpgHomePage() {
@@ -104,7 +107,9 @@ export function RpgHomePage() {
   const { hubState: state, refreshHub } =
     useOutletContext<RpgShellOutletContext>();
   const microOffer = useMicroOffer(scope, state.summary);
-  const tracks = scope.content.microlearning?.tracks ?? [];
+  const coverageNote = scope.content.microlearning?.coverageNote;
+  const tracks =
+    scope.learningTracks ?? scope.content.microlearning?.tracks ?? [];
 
   if (state.status === 'loading' || state.summary === null) {
     if (state.status === 'error') {
@@ -256,9 +261,8 @@ export function RpgHomePage() {
             </div>
           )}
 
-          {/* Secondary learning surfaces; actual programme availability owns
-              whether Microlearning/tracks are offered. Independent (i)
-              disclosures never nest inside navigation links. */}
+          {/* Discovery is shared; Campaign availability is explained separately.
+              Independent (i) disclosures never nest inside navigation links. */}
           <div className="rpg-hub__module-context rpg-hub__learning" lang="nb">
             <h3>Lær og utforsk</h3>
             <div className="rpg-hub__entries rpg-hub__learning-grid">
@@ -281,26 +285,23 @@ export function RpgHomePage() {
                   trenger dem.
                 </RpgInfoNote>
               </div>
-              {microOffer === null ? null : (
-                <div className="rpg-hub__entry rpg-hub__entry--micro">
-                  {microOffer.primer || microOffer.repeat ? (
-                    <>
-                      <RpgButton href={rpgMicroPath} variant="secondary">
-                        Mikroøkt
-                      </RpgButton>
-                      <RpgInfoNote label="Om Mikroøkt" size="md">
-                        Korte oppgaver som hjelper deg å forberede deg på nytt
-                        stoff eller repetere det du har lært.
-                      </RpgInfoNote>
-                    </>
-                  ) : (
-                    <p className="rpg-hub__note">
-                      Ingen mikroøkt akkurat nå. Fortsett i Campaign for å åpne
-                      flere.
-                    </p>
-                  )}
-                </div>
-              )}
+              <div className="rpg-hub__entry rpg-hub__entry--micro">
+                <RpgButton href={rpgMicroPath} variant="secondary">
+                  Mikroøkt
+                </RpgButton>
+                <RpgInfoNote label="Om Mikroøkt" size="md">
+                  {scope.content.microlearning === undefined
+                    ? 'Dette programmet har ikke egne mikroøkter ennå.'
+                    : microOffer?.status === 'failed'
+                      ? 'Vi kunne ikke lese tilgjengelige mikroøkter akkurat nå.'
+                      : microOffer?.status === 'ready' &&
+                          !microOffer.primer &&
+                          !microOffer.repeat
+                        ? 'Ingen mikroøkt akkurat nå.'
+                        : 'Korte oppgaver som hjelper deg å forberede deg på nytt stoff eller repetere det du har lært.'}
+                  {coverageNote === undefined ? null : ` ${coverageNote}`}
+                </RpgInfoNote>
+              </div>
               {tracks.map((track) => (
                 <div
                   className={

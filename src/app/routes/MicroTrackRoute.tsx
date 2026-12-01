@@ -82,10 +82,9 @@ function readStep(
 }
 
 /**
- * The seam for a microlearning track. It reads only the active programme's
- * own content: a track is open regardless of the Campaign, so there is no
- * progress read and nothing is written. A programme without the track gets
- * the feature's short notice, never another programme's cards.
+ * The seam for a stateless learning track. The host supplies shared and
+ * programme-owned tracks; neither Campaign progress nor storage is changed.
+ * An unknown track gets the existing unavailable notice.
  *
  * The learner's place (category overview, category activity list, or
  * activity/card) lives in the address. Learner navigation adds history
@@ -99,9 +98,9 @@ export function MicroTrackRoute() {
   const location = useLocation();
   const navigate = useNavigate();
   const scope = requireProgrammeScope(useAppState().programmeScope);
-  const track = scope.content.microlearning?.tracks?.find(
-    (entry) => entry.id === trackId,
-  );
+  const tracks =
+    scope.learningTracks ?? scope.content.microlearning?.tracks ?? [];
+  const track = tracks.find((entry) => entry.id === trackId);
 
   if (track === undefined) {
     return (

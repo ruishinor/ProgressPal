@@ -5,6 +5,7 @@ import {
   courseUnitTypeValues,
   progressStatusValues,
 } from '@/lib/domain/constants';
+import type { MicroTrack } from '@/lib/domain/microlearning';
 import type { ProgrammeContent } from '@/lib/domain/programmeContent';
 import type {
   AchievementDefinition,
@@ -449,6 +450,8 @@ export type ProgrammeScope = {
   readonly catalogueId: string;
   readonly policy: ProgrammePolicy;
   readonly content: ProgrammeContent;
+  /** Tracks available independently of the active Campaign, composed by the host. */
+  readonly learningTracks?: readonly MicroTrack[];
 };
 
 /** Fails closed when the bootstrap has not resolved a programme scope. */
