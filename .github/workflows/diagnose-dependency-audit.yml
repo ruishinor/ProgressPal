@@ -17,7 +17,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Retrieve exact audit findings
+      - name: Generate bounded candidate lockfile changes
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/before-lock.json"
+          npm pkg set 'dependencies.react-router-dom=^7.18.5' 'overrides.glob=14.0.6' 'overrides.cross-spawn=7.1.0'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module - "$RUNNER_TEMP/before-lock.json" <<'JS'
+          import fs from 'node:fs';
+          const before = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const after = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const changes = Object.fromEntries([...new Set([...Object.keys(before.packages), ...Object.keys(after.packages)])].filter(k => JSON.stringify(before.packages[k]) !== JSON.stringify(after.packages[k])).map(k => [k, after.packages[k] ?? null]));
+          console.log('LOCK_DELTA_JSON ' + JSON.stringify(changes));
+          console.log('PACKAGE_JSON ' + JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8'))));
+          JS
+      - name: Audit generated candidate (no release or write permission)
         run: |
           npm --version
           npm audit --package-lock-only --ignore-scripts --audit-level=moderate --json --include=dev --include=optional --include=peer > "$RUNNER_TEMP/audit.json" || status=$?
