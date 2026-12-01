@@ -4,7 +4,7 @@
   "reviewer": "ChatGPT GPT-6.2 (implementer source review; not an independent reviewer)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "085c7307c35b925863d28c021d06163175746149",
+    "payloadTree": "4befd75ef92195a606c5c1861054bfd3bfac92b3",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
@@ -17,7 +17,8 @@
       "First hosted pilot type-check identified one unused test import (TS6133); removed it and rebound the review. New candidate must pass validation.",
       "Run 46513165797: lint passed, formatting failed in four changed files; E2E incorrectly applied no-scroll contract to the intentionally scrollable topic overview. Corrected formatting by source inspection, kept existing reachability and accessibility oracles, added native CS50x primer browser exercise, and made unavailable Campaign position fail closed. PR #124 merged at 21d46ce and reconciled as second parent; exact combined candidate certification required.",
       "Follow-up repository-wide expectation search found a stale programme-level assertion requiring no CS50x bank. Replaced it with catalogue-local citations and explicit scope checks, and excluded the Git-only programme from shared-track composition. This closes an otherwise untested isolation edge.",
-      "Diagnostic PR #126 run 46518542023 job 142200685732 supplied locked Prettier diff and 137/139 focused passing tests; two Home discovery assertions synchronized against the navigation instead of the actual target and now await the Mikroøkt link. Full certification remains required."
+      "Diagnostic PR #126 run 46518542023 job 142200685732 supplied locked Prettier diff and 137/139 focused passing tests; two Home discovery assertions synchronized against the navigation instead of the actual target and now await the Mikroøkt link. Full certification remains required.",
+      "Exact b59fdb7 full run 46519213853 passed all three browser shards but failed A7 Hub read-budget unit test (two educational transactions, expected one); pilot run 46519213862 passed. Project Campaign position from existing Hub aggregate and reuse for availability instead of a second read. Direct routes retain fresh scoped read; failure injection updated; A7 budget unchanged. Corrected candidate requires hosted certification."
     ]
   },
   "adversarialFindings": [

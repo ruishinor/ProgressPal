@@ -84,3 +84,16 @@ that CS50x must ship no microlearning bank.
 - PR #81 (licence) and #94 (settings/HUD draft) were closed as superseded
   by merged #80 and #102 respectively, without deleting branch history.
 - Production remains on `be3432f` until consolidated certification.
+
+### Recovery checkpoint — aggregate Home read
+
+Full run 46519213853 on b59fdb7 passed all three browser shards and the
+Pathways pilot run 46519213862. The unit stage failed the A7 aggregate
+Home access contract: activating native CS50x practice caused a second
+educational database transaction. Home now receives the Campaign position
+projected from its existing aggregate, and the availability selector uses
+that position instead of re-reading the database. Direct microlearning
+routes still read fresh scoped state. No transaction budget or release
+control was relaxed. Existing failure-path tests inject an availability
+failure rather than requiring a duplicate read. Production was confirmed
+READY at master 21d46ce (README-only merge) before this correction.

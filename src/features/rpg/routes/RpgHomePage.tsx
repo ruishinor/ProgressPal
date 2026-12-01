@@ -74,11 +74,13 @@ function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
     }
     let active = true;
 
-    void loadRpgMicroAvailability(scope).then((availability) => {
-      if (active) {
-        setRead({ availability, summary, scope });
-      }
-    });
+    void loadRpgMicroAvailability(scope, {}, summary.campaignPosition).then(
+      (availability) => {
+        if (active) {
+          setRead({ availability, summary, scope });
+        }
+      },
+    );
 
     return () => {
       active = false;

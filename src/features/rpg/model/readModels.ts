@@ -790,6 +790,10 @@ export function buildRpgHubSummary(
   }, 0);
 
   return {
+    campaignPosition: projectCampaignPosition(
+      courseMapSummary.modules,
+      recommendation,
+    ),
     recommendation,
     courseProgress: {
       completedRequiredItemCount: courseMapSummary.completedRequiredItemCount,
@@ -861,6 +865,10 @@ function buildRpgHubSummaryFromReadData(
   );
 
   return {
+    campaignPosition: projectCampaignPosition(
+      courseMapSummary.modules,
+      recommendation,
+    ),
     recommendation,
     courseProgress: {
       completedRequiredItemCount: courseMapSummary.completedRequiredItemCount,
@@ -1151,6 +1159,13 @@ export async function loadRpgCampaignPosition(
   );
   const recommendation = selectQuestRecommendation(modules, data);
 
+  return projectCampaignPosition(modules, recommendation);
+}
+
+function projectCampaignPosition(
+  modules: readonly RpgModuleSummary[],
+  recommendation: RpgQuestRecommendation,
+): CampaignPosition {
   return {
     state: recommendation.state === 'unavailable' ? 'unavailable' : 'ready',
     quests: modules
@@ -1188,6 +1203,7 @@ export type RpgMicroAvailability =
 export async function loadRpgMicroAvailability(
   scope: ProgrammeScope,
   options: RpgReadModelOptions = {},
+  campaignPosition?: CampaignPosition,
 ): Promise<RpgMicroAvailability> {
   const bank = scope.content.microlearning;
   const provider = scope.content.lessons;
@@ -1198,7 +1214,8 @@ export async function loadRpgMicroAvailability(
 
   try {
     if (provider === undefined) {
-      const position = await loadRpgCampaignPosition(scope, options);
+      const position =
+        campaignPosition ?? (await loadRpgCampaignPosition(scope, options));
       if (position.state !== 'ready') {
         return { status: 'failed' };
       }
@@ -1220,7 +1237,7 @@ export async function loadRpgMicroAvailability(
 
     const [index, position] = await Promise.all([
       provider.loadIndex(),
-      loadRpgCampaignPosition(scope, options),
+      campaignPosition ?? loadRpgCampaignPosition(scope, options),
     ]);
 
     if (index.status !== 'ready' || position.state !== 'ready') {

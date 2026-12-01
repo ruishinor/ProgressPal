@@ -77,7 +77,11 @@ async function renderAppAtRoute(route: string, state?: unknown) {
 // can be made empty (no primer, no Repeter: no real Programme 2 position is
 // that, since reached topics always repeat); everything else is the real
 // module.
-const injected = vi.hoisted(() => ({ failRead: false, nothingOpen: false }));
+const injected = vi.hoisted(() => ({
+  failRead: false,
+  failAvailability: false,
+  nothingOpen: false,
+}));
 
 vi.mock('@/lib/domain', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/domain')>();
@@ -86,8 +90,14 @@ vi.mock('@/lib/domain', async (importOriginal) => {
     ...actual,
     listReinforcementSessions: (
       ...args: Parameters<typeof actual.listReinforcementSessions>
-    ) =>
-      injected.nothingOpen ? [] : actual.listReinforcementSessions(...args),
+    ) => {
+      if (injected.failAvailability) {
+        throw new Error('availability could not be derived');
+      }
+      return injected.nothingOpen
+        ? []
+        : actual.listReinforcementSessions(...args);
+    },
     selectPrimer: (...args: Parameters<typeof actual.selectPrimer>) =>
       injected.nothingOpen ? undefined : actual.selectPrimer(...args),
   };
@@ -124,6 +134,7 @@ function servePackagedContent() {
 beforeEach(() => {
   guardTime = 0;
   injected.failRead = false;
+  injected.failAvailability = false;
   injected.nothingOpen = false;
   servePackagedContent();
   closeSharedDatabase();
@@ -628,7 +639,7 @@ describe('Home discovery and session availability stay distinct', () => {
   it('keeps discovery visible when the availability cannot be read', async () => {
     await onboard();
     await activateProgramme2();
-    injected.failRead = true;
+    injected.failAvailability = true;
     await renderAppAtRoute('/rpg');
     expect(
       await screen.findByRole('link', { name: 'Mikroøkt' }),

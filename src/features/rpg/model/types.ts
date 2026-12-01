@@ -2,6 +2,7 @@ import type { CourseStatusVariant } from '@/lib/progress';
 import type { LongFormProgressView } from '@/lib/progress';
 import type {
   AchievementCategory,
+  CampaignPosition,
   CourseItemType,
   LearnerAvatarConfig,
   ProgressStatus,
@@ -95,6 +96,7 @@ export type RpgQuestRecommendation =
     };
 
 export type RpgHubSummary = {
+  campaignPosition: CampaignPosition;
   recommendation: RpgQuestRecommendation;
   courseProgress: RpgCourseProgressSummary;
   currentModule: RpgModuleSummary | null;
