@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "module": "dependency-audit-20261201",
+  "reviewer": "ChatGPT GPT-6.2 (implementer source review; not independent)",
+  "binding": {
+    "kind": "payload-tree",
+    "payloadTree": "5e0a64379992b743f741c67230de07e993c41ee1",
+    "excludedPath": "docs/release-reviews"
+  },
+  "reviewScope": {
+    "summary": "Bounded remediation of fresh mandatory dependency audit failure after PR 125; proceed to full hosted validation only.",
+    "evidence": [
+      "Run 46637445282 reported four vulnerable packages: cross-spawn, glob, react-router, react-router-dom. Run 46637653919 regenerated the lockfile with npm 11.19.1 and reported zero vulnerabilities.",
+      "Reconstructed exact generated package entries and inspected PR diff: only package.json and package-lock.json changed; temporary diagnostic workflow and script changes removed from final tree.",
+      "React Router and DOM locked at 7.18.7, cross-spawn at 7.1.0, glob at 14.0.6, and set-cookie-parser at 2.7.3. No application source or validation gates changed.",
+      "Existing minimatch override 11.0.1 remains below updated glob's declared ^11.0.5 range; npm accepted the existing override and audit passed, but build and runtime compatibility require hosted validation."
+    ]
+  },
+  "adversarialFindings": [
+    {
+      "id": "AUD-1",
+      "severity": "P0",
+      "description": "Fresh audit reported critical and high severity dependencies, among four affected packages.",
+      "resolution": "Regenerated targeted package versions and verified zero reported vulnerabilities in the diagnostic workflow. Full candidate gate still required.",
+      "status": "resolved"
+    },
+    {
+      "id": "AUD-2",
+      "severity": "P2",
+      "description": "Dependency updates may alter routing or development tooling behaviour; existing minimatch override is outside new glob dependency range.",
+      "resolution": "Keep changes bounded, require normal locked-install, lint, unit, browser and release gates. If the override causes incompatibility, reconcile it rather than suppressing checks.",
+      "status": "accepted-risk"
+    }
+  ],
+  "retrospective": {
+    "decision": "proceed",
+    "summary": "Source review permits normal technical certification only. No production promotion while any required checks fail or remain pending."
+  }
+}
