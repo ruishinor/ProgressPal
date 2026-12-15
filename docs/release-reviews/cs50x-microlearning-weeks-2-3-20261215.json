@@ -4,17 +4,18 @@
   "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "9a70422adde7ae4e2677321a016e4438f8e252e5",
+    "payloadTree": "614fe3039a96e5282ec08685f752a051e3e50d6c",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
-    "summary": "Implementer review of candidate 988b4a78e4345069a72a3a2015b3972321a9c2b8 from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4: CS50x Mikroøkt Weeks 2 and 3 (two sessions, two primers), one shortened Week 1 card title, unit and E2E coverage, and documentation.",
+    "summary": "Implementer review of candidate 4e5f8b54392471a963d00f8f7e701b7fe428e53a from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4: CS50x Mikroøkt Weeks 2 and 3 (two sessions, two primers), one shortened Week 1 card title, unit and E2E coverage, documentation, and a lockfile remediation of three high advisories.",
     "evidence": [
       "All six changed files reviewed; no persistence, schema, availability rule, card ID or answer ID changes. The bank validates at programme load.",
       "Local Node 24.22.3 / npm 11.19.1: typecheck, eslint and prettier on changed files passed; 38 Vitest files / 511 tests passed (tests/programmes, tests/app/microlearningRoute.test.tsx, tests/architecture).",
       "Managed E2E on Chromium (Playwright 1.60 driving the pre-installed Chromium build): 7 CS50x tests passed, including every CS50x card in every retry state at 360 x 560 in both themes with axe, and the primer-plus-list picker.",
       "Rendered screenshots of the new Learn, Tap, Order and Match cards were inspected; a bridge that named the wrong practice and a wrapping code line were corrected before this candidate.",
       "Bundle budget: JavaScript gzip 500,757 B of 505,000 B (master 499,315 B); no violations. No circular dependencies.",
+      "Dependency remediation: overrides cross-spawn 7.1.2 and minimatch 11.0.13, ws 8.23.2 under Pyodide; lockfile diff limited to these plus @isaacs/nonrecursive-glob-match 1.1.0. After npm ci: npm audit 0 vulnerabilities, full lint, format check, typecheck, build, bundle budget and 165 release-script tests passed.",
       "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
     ]
   },
@@ -39,6 +40,13 @@
       "description": "Implementer self-review is not independent review; editorial judgement on the English CS50x teaching copy is the implementer's.",
       "resolution": "Provenance stated. Owner policy 2026-11-27 accepts a scoped implementer review; the hosted gate remains mandatory.",
       "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-04",
+      "severity": "P2",
+      "description": "Override bumps could change tooling behaviour (glob matching in eslint and scripts, process spawning in the gate).",
+      "resolution": "Patch-level bumps within the same majors; full lint, format check and all release-script tests pass locally; the hosted gate exercises the rest.",
+      "status": "resolved"
     }
   ],
   "retrospective": {
