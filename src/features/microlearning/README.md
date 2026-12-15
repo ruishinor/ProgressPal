@@ -20,7 +20,7 @@ It holds one piece of state per card (where it is in the retry loop and what is 
 
 ## Programme boundaries
 
-Utviklerblikk is a shared, voluntary track composed at the application boundary; it retains its existing content identities and does not switch the active programme. Mikroøkt remains programme-scoped. CS50x has an original Scratch/C starter bank (Weeks 0–1), citing catalogue items directly rather than a packaged lesson index. No Programvareutvikling practice is borrowed into CS50x. Coverage is disclosed in the picker and Home information control.
+Utviklerblikk is a shared, voluntary track composed at the application boundary; it retains its existing content identities and does not switch the active programme. Mikroøkt remains programme-scoped. CS50x has an original bank for Weeks 0–3 (Scratch, C, Arrays, Algorithms), citing catalogue items directly rather than a packaged lesson index. No Programvareutvikling practice is borrowed into CS50x. Coverage is disclosed in the picker and Home information control.
 
 ## Adding content
 

@@ -64,6 +64,10 @@ const { programvareutviklingMicrolearning: bank } = (await import(
     }[];
   };
 };
+const cs50BankPath = '../src/programmes/cs50x-2026/microlearning';
+const { cs50Microlearning: cs50Bank } = (await import(cs50BankPath)) as {
+  cs50Microlearning: { primers: BankSession[]; sessions: BankSession[] };
+};
 const { needsCheck, rightTaps, wrongTaps } = (await import(plansPath)) as Plans;
 const { firstRequired, progressRows } = (await import(
   campaignPath
@@ -408,8 +412,14 @@ const sessionButton = (page: Page, title: string) =>
 const requiredOrder = firstRequired(contentIndex, 99);
 
 async function seedCampaign(page: Page, count: number) {
-  const rows = progressRows(requiredOrder.slice(0, count), 'completed');
+  await seedProgress(
+    page,
+    progressRows(requiredOrder.slice(0, count), 'completed'),
+  );
+}
 
+/** Writes Campaign progress rows straight into the learner's database. */
+async function seedProgress(page: Page, rows: unknown[]) {
   await page.evaluate(`
     new Promise((resolve, reject) => {
       const request = indexedDB.open('progresspal-cs50-edition');
@@ -1050,6 +1060,75 @@ test.describe('CS50x microlearning', () => {
     await page.goto('/rpg');
     await expect(page).toHaveURL(/\/rpg$/);
   });
+});
+
+// Every card of the CS50x bank, in every state, under the same hard contract.
+// All four lectures are reached, so every «Øv igjen» session is open and no
+// primer is offered (their lectures are complete).
+test.describe('CS50x microlearning, every card at 360 x 560', () => {
+  test.use({ viewport: HARD });
+
+  const walks = [
+    { axe: true, mode: 'miss-twice', theme: 'dark' },
+    { axe: true, mode: 'right', theme: 'light' },
+    { axe: false, mode: 'retry-right', theme: 'dark' },
+  ] as const;
+
+  test('a started Week 3 offers its primer and moves «Øv igjen» to a list that fits', async ({
+    page,
+  }) => {
+    await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
+    await seedProgress(page, [
+      ...progressRows(
+        ['week-0-lecture', 'week-1-lecture', 'week-2-lecture'],
+        'completed',
+      ),
+      ...progressRows(['week-3-lecture'], 'started'),
+    ]);
+    await gotoPicker(page);
+    await expect(
+      sessionButton(page, 'Searching and running time'),
+    ).toBeVisible();
+    await assertFits(page, 'CS50x picker with primer');
+    await activate(
+      page,
+      page.getByRole('button', { name: /^Velg blant 4 økter/ }),
+    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Øv igjen',
+    );
+    await expect(page.getByRole('listitem')).toHaveCount(4);
+    await assertFits(page, 'CS50x «Øv igjen» list');
+    await assertAccessible(page, 'CS50x «Øv igjen» list');
+  });
+
+  for (const walk of walks) {
+    test(`every CS50x card state fits (${walk.mode}, ${walk.theme} theme)`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      await completeOnboarding(page, { programme: 'CS50x', theme: walk.theme });
+      await seedProgress(
+        page,
+        progressRows(
+          [
+            'week-0-lecture',
+            'week-1-lecture',
+            'week-2-lecture',
+            'week-3-lecture',
+          ],
+          'completed',
+        ),
+      );
+      await gotoPicker(page);
+      for (const session of cs50Bank.sessions) {
+        await runSessionOf(page, session, walk.mode, {
+          axe: walk.axe,
+          slack: false,
+        });
+      }
+    });
+  }
 });
 
 test.describe('microlearning offers what the Campaign position allows, on one screen', () => {

@@ -1,5 +1,19 @@
 # ProgressPal current state
 
+**CS50x Mikroøkt Weeks 2–3 — PR candidate, 2026-12-15.** Branch
+`charlie/eloquent-bell-88ot2y` from master `0e8ab4c`. Adds original
+practice for Week 2 (Arrays: index, bounds, strings and `strlen`) and Week 3
+(Algorithms: binary search, Big O), each with a primer for its lecture.
+CS50x now has four sessions, so the picker stays within its four rows. A
+new E2E walk drives every CS50x card through every retry state at 360 × 560
+with axe; it found that the existing Week 1 card `cs50-c-condition-check`
+overflowed the card contract by 10 px, so its title is shortened. No
+schema, persistence, availability rule or card ID changes. Weeks 4 onwards
+remain uncovered: adding them needs a picker design that holds more than
+four «Øv igjen» rows, and a budget decision: JavaScript gzip moves from
+499,315 B to 500,757 B (+1,442 B) of the 505,000 B ceiling. Merge to master is a production release and needs
+an explicit owner instruction.
+
 **PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
 Utviklerblikk discovery and programme-specific Mikroøkt are separated.
 CS50x gains a Week 0–1 starter bank; remaining weeks are not covered by

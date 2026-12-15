@@ -279,6 +279,82 @@ describe('CS50x catalogue-based session availability', () => {
   });
 });
 
+describe('CS50x Weeks 2 and 3', () => {
+  it('opens Arrays repetition at Week 2 and keeps Week 3 closed', async () => {
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(
+        ['week-0-lecture', 'week-1-lecture', 'week-2-lecture'],
+        'completed',
+      ),
+    );
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    expect(
+      screen.getByRole('button', { name: /^Arrays and strings/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Searching and running time/ }),
+    ).toBeNull();
+    expect(await snapshotDatabase()).toBe(before);
+  });
+
+  it('prepares the learner for the Week 2 lecture they have started', async () => {
+    const user = userEvent.setup();
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut([
+      ...progressRows(['week-0-lecture', 'week-1-lecture'], 'completed'),
+      ...progressRows(['week-2-lecture'], 'started'),
+    ]);
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    const [primer] = screen.getAllByRole('button', {
+      name: /^Arrays and strings/,
+    });
+    await user.click(primer!);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'An array index starts at 0',
+    );
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Neste' }));
+    await user.click(screen.getByRole('button', { name: '2' }));
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Fullfør' }));
+    expect(
+      screen.getByRole('heading', { name: 'Økten er ferdig' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens all four CS50x sessions once Week 3 is reached', async () => {
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(
+        [
+          'week-0-lecture',
+          'week-1-lecture',
+          'week-2-lecture',
+          'week-3-lecture',
+        ],
+        'completed',
+      ),
+    );
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    for (const title of [
+      'Sequence and loops',
+      'Variables in C',
+      'Arrays and strings',
+      'Searching and running time',
+    ]) {
+      expect(
+        screen.getByRole('button', { name: new RegExp(`^${title}`) }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Følg variablene')).toBeNull();
+  });
+});
+
 describe('the Campaign’s own position', () => {
   it('is what Home reports: the same current quest and the same count', async () => {
     await onboard();
