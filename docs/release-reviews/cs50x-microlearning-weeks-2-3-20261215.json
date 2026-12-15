@@ -4,18 +4,17 @@
   "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "614fe3039a96e5282ec08685f752a051e3e50d6c",
+    "payloadTree": "5571de2cca3f6830926da53a508bb5ee46a6ccea",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
-    "summary": "Implementer review of candidate 4e5f8b54392471a963d00f8f7e701b7fe428e53a from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4: CS50x Mikroøkt Weeks 2 and 3 (two sessions, two primers), one shortened Week 1 card title, unit and E2E coverage, documentation, and a lockfile remediation of three high advisories.",
+    "summary": "Implementer review of candidate 6a0cdf5 (on fc7fef1, from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): corrected CS50x Week 2 and Week 3 practice (arrays and strings, binary search, running time, sorting; six sessions, four primers, 26 unique cards), takeaways, a scalable «Øv igjen» library, code marks and content language in Mikroøkt, the earlier Week 1 title fix and dependency remediation, tests and documentation.",
     "evidence": [
-      "All six changed files reviewed; no persistence, schema, availability rule, card ID or answer ID changes. The bank validates at programme load.",
-      "Local Node 24.22.3 / npm 11.19.1: typecheck, eslint and prettier on changed files passed; 38 Vitest files / 511 tests passed (tests/programmes, tests/app/microlearningRoute.test.tsx, tests/architecture).",
-      "Managed E2E on Chromium (Playwright 1.60 driving the pre-installed Chromium build): 7 CS50x tests passed, including every CS50x card in every retry state at 360 x 560 in both themes with axe, and the primer-plus-list picker.",
-      "Rendered screenshots of the new Learn, Tap, Order and Match cards were inspected; a bridge that named the wrong practice and a wrapping code line were corrected before this candidate.",
-      "Bundle budget: JavaScript gzip 500,757 B of 505,000 B (master 499,315 B); no violations. No circular dependencies.",
-      "Dependency remediation: overrides cross-spawn 7.1.2 and minimatch 11.0.13, ws 8.23.2 under Pyodide; lockfile diff limited to these plus @isaacs/nonrecursive-glob-match 1.1.0. After npm ci: npm audit 0 vulnerabilities, full lint, format check, typecheck, build, bundle budget and 165 release-script tests passed.",
+      "All 23 changed files reviewed against the diff from fc7fef1. No persistence, schema, availability rule or Campaign change. Week 0–1 card IDs and answer IDs on master are unchanged (compared programmatically).",
+      "Content reviewed card by card in learner order, then answer keys, distractors, hints, feedback and done states; every trace and count re-derived by hand (array values, binary search rounds, selection sort passes, merge steps, log2 8 = 3, log2 1,000,000 ≈ 20).",
+      "Local Node 24.22.3 / npm 11.19.1: full Vitest run 231 files / 3,797 tests passed; full lint, format check, typecheck and circular check passed.",
+      "Managed E2E on Chromium (Playwright 1.60 driving a newer pre-installed Chromium build, not the pinned download): e2e/microlearning.spec.ts 57 tests passed, including every CS50x card in every retry state at 360 x 560 with axe in both themes, the library at 360 x 560, 320 x 568 and 200 % root and text scale, keyboard order and focus in the library, and the takeaway check on every done card.",
+      "Bundle budget measured separately: JavaScript gzip 503,788 B of 505,000 B (master 499,315 B), CSS gzip 22,840 B, packaged curriculum 279,272 B and runtime 6,398,912 B unchanged; no violations, no ceiling changed.",
       "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
     ]
   },
@@ -28,10 +27,52 @@
       "status": "resolved"
     },
     {
+      "id": "CS50-W23-05",
+      "severity": "P1",
+      "description": "Primers built by spreading their session inherited its full takeaway, so a two-card primer would end with a reminder of material it never taught.",
+      "resolution": "Each primer has its own takeaway; the bank validator now rejects a primer that reuses the takeaway of a session whose cards it lacks (domain test).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-06",
+      "severity": "P2",
+      "description": "The every-card walk found five new or rewritten Learn cards 4 to 97 px taller than the 360 x 560 card contract and one card whose feedback moved its action.",
+      "resolution": "Wording tightened without dropping the taught point; the overloaded running-time card was split into its own four-card session so each Learn card carries one idea. The walk passes in all three modes.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-07",
+      "severity": "P2",
+      "description": "A display: contents wrapper used to carry the content language has no box, which broke the question-to-choices geometry oracle and is fragile for assistive technology.",
+      "resolution": "Replaced by a real flex column that inherits the prompt's gap, rendered only when the content language differs from the shell's; Programme 2 markup is unchanged apart from lang on the shell.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-08",
+      "severity": "P2",
+      "description": "Two pinned tests asserted the old behaviour: no lang on the default Mikroøkt shell, and backticks shown literally in prose.",
+      "resolution": "Changed deliberately: the document root is English, so the Norwegian shell now declares lang=nb; code marks are the one mark read in prose, and the validator requires them to pair and keeps them out of titles, labels and tokens. Other markup still renders literally (existing assertions kept).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-09",
+      "severity": "P2",
+      "description": "The «Øv igjen» library now scrolls at normal text size when more rows are open than fit, where the list screen previously had to fit.",
+      "resolution": "Intended (scalable session selection); cards and the picker keep the no-scroll contract, and the library is held to the larger-text reachability contract at 360 x 560, 320 x 568 and 200 % scale with keyboard and axe checks.",
+      "status": "accepted-risk"
+    },
+    {
       "id": "CS50-W23-02",
       "severity": "P2",
-      "description": "Adding Weeks 4 onwards would exceed the four-row picker and approach the 505,000 B JavaScript ceiling (4,243 B remain).",
-      "resolution": "Scope stops at Week 3; the constraint is recorded in docs/CURRENT_STATE.md for an owner budget and picker decision.",
+      "description": "JavaScript headroom is 1,212 B: the CS50x bank ships inside a JavaScript chunk, so further weeks would exceed the 505,000 B ceiling.",
+      "resolution": "No ceiling moved. Recorded in docs/CURRENT_STATE.md: Week 4 onwards needs a packaged-content path for banks or an owner budget decision.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-10",
+      "severity": "P2",
+      "description": "Local browser evidence used a substituted Chromium build only; no WebKit, Firefox, physical device or screen reader.",
+      "resolution": "The hosted gate runs the pinned build; device and assistive-technology qualification is not claimed.",
       "status": "accepted-risk"
     },
     {
@@ -51,6 +92,6 @@
   ],
   "retrospective": {
     "decision": "proceed",
-    "summary": "No P0/P1 or open findings. Proceed to hosted certification. Merging to master is a production release and needs an explicit owner instruction."
+    "summary": "No open P0/P1 findings. Proceed to hosted certification. Merging to master is a production release and needs an explicit owner instruction."
   }
 }
