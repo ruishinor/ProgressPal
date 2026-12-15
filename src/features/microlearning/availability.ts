@@ -30,7 +30,8 @@ export type MicroStep =
 /**
  * The picker is one screen on a small phone, and it holds four rows. When
  * the primer and the «Øv igjen» sessions together need more, «Øv igjen» is
- * one row that opens its own list, so nothing is shortened to fit.
+ * one row that opens its own library screen, which may scroll, so nothing is
+ * shortened to fit and a bank may hold any number of sessions.
  */
 const pickerRows = 4;
 

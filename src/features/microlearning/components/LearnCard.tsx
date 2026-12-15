@@ -1,7 +1,10 @@
+import { useContext } from 'react';
 import type { MicroLearnCard } from '@/lib/domain';
 
 import { ActionButton } from './ActionButton';
 import { CardFrame } from './CardFrame';
+import { InlineText } from './InlineText';
+import { MicroContentLanguage } from './MicroContentLanguage';
 import { KanbanBoard } from './KanbanBoard';
 import { TeachingVisual } from './TeachingVisual';
 
@@ -20,23 +23,26 @@ export function LearnCard({
   nextLabel: string;
   onNext: () => void;
 }) {
+  const contentLang = useContext(MicroContentLanguage);
+
   return (
     <CardFrame
       action={<ActionButton label={nextLabel} onPress={onNext} ready />}
+      contentLang={contentLang}
       feedback={{ state: 'bridge', message: card.bridge }}
       kindLabel="Lær"
       prompt={
         <>
           {card.idea.split('\n').map((paragraph, index) => (
             <p className="micro-card__text" key={index}>
-              {paragraph}
+              <InlineText text={paragraph} />
             </p>
           ))}
           {card.board ? <KanbanBoard board={card.board} /> : null}
           {card.visual ? <TeachingVisual visual={card.visual} /> : null}
           {card.definitions?.map((entry) => (
             <p className="micro-card__text" key={entry.term}>
-              <strong>{entry.term}:</strong> {entry.text}
+              <strong>{entry.term}:</strong> <InlineText text={entry.text} />
             </p>
           ))}
           {card.example === undefined ? null : (
@@ -44,7 +50,9 @@ export function LearnCard({
               <pre>
                 <code>{card.example.code}</code>
               </pre>
-              <figcaption>{card.example.note}</figcaption>
+              <figcaption>
+                <InlineText text={card.example.note} />
+              </figcaption>
             </figure>
           )}
         </>

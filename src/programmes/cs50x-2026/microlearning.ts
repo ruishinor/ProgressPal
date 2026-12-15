@@ -4,8 +4,9 @@ import type {
   MicroSource,
 } from '@/lib/domain';
 
-// Original practice, tied to the bundled CS50x catalogue: Weeks 0–3. Each
-// session cites only its week's lecture. No problem-set solutions.
+// Original practice for selected topics of Weeks 0–3, tied to the bundled
+// CS50x catalogue. Each session cites only its week's lecture. No problem-set
+// solutions.
 const scratch: MicroSource = {
   moduleId: 'week-0',
   lessonUnitIds: ['week-0-lecture'],
@@ -165,8 +166,11 @@ const variables: MicroSession = {
 const arraySession: MicroSession = {
   id: 'cs50-arrays',
   title: 'Arrays and strings',
-  summary: 'Read array elements by index and count the characters in a string.',
-  minutes: 3,
+  summary:
+    'Read array elements by index, stay inside the array and find the length of a string.',
+  minutes: 4,
+  takeaway:
+    'An index counts from 0, so the last element of an array of size n is at n − 1.\nC does not check indexes: going past the end is undefined behaviour, so keep every access, and every loop, inside 0 to n − 1.\n`strlen` counts the chars of a string before its NUL byte.',
   cards: [
     {
       kind: 'learn',
@@ -174,10 +178,10 @@ const arraySession: MicroSession = {
       title: 'An array index starts at 0',
       role: 'explain',
       source: arrays,
-      idea: 'An array stores values of one type next to each other. The first element has index 0, so the last has index length − 1.',
+      idea: 'An array stores values of one type next to each other. In a declaration, the number in brackets is the size: `int scores[3]` makes room for three values.\nEverywhere else, the number is an index. The first element is `scores[0]` and the last is `scores[2]`, one less than the size.',
       example: {
         code: 'int scores[3] = {72, 73, 33};\nprintf("%i\\n", scores[1]);',
-        note: 'Prints 73: index 1 is the second element.',
+        note: 'Prints `73`: index `1` is the second element.',
       },
       bridge: 'Now read an element from a different array.',
     },
@@ -187,20 +191,29 @@ const arraySession: MicroSession = {
       title: 'What does this print?',
       role: 'scaffold',
       source: arrays,
-      code: 'int n[4] = {5, 8, 2, 9};\nprintf("%i\\n", n[2]);',
+      code: 'int n[4] = {5, 8, 6, 9};\nprintf("%i\\n", n[2]);',
       options: [
-        { id: 'eight', label: '8' },
-        { id: 'two', label: '2' },
-        { id: 'five', label: '5' },
+        {
+          id: 'eight',
+          label: '8',
+          feedback:
+            '8 is `n[1]`. Counting starts at 0, so `n[2]` is the third value.',
+        },
+        { id: 'six', label: '6' },
+        {
+          id: 'two',
+          label: '2',
+          feedback: '2 is the index. `n[2]` means the value stored at index 2.',
+        },
       ],
-      correctId: 'two',
-      hint: 'Count the positions from 0, not from 1.',
-      explanation: 'n[0] is 5, n[1] is 8 and n[2] is 2.',
+      correctId: 'six',
+      hint: 'Count the positions from 0: `n[0]`, `n[1]`, `n[2]`.',
+      explanation: '`n[0]` is 5, `n[1]` is 8 and `n[2]` is 6, the third value.',
     },
     {
       kind: 'tap',
       id: 'cs50-array-bounds-check',
-      title: 'Tap the index that goes past the end',
+      title: 'Tap the access that goes past the end',
       role: 'retrieval',
       source: arrays,
       context: 'The array has three elements.',
@@ -217,16 +230,47 @@ const arraySession: MicroSession = {
         {
           number: 2,
           tokens: [
+            { id: 'l2-int', text: 'int' },
+            { id: 'l2-sum', text: 'sum' },
+            { id: 'l2-eq', text: '=', name: 'equals sign' },
             { id: 'l2-first', text: 'n[0]' },
             { id: 'l2-plus', text: '+', name: 'plus sign' },
-            { id: 'l2-last', text: 'n[3]' },
+            { id: 'l2-last', text: 'n[3];' },
           ],
         },
       ],
       correctTokenId: 'l2-last',
-      hint: 'List the indexes a three-element array has.',
+      hint: 'In line 1, `3` is the size. Which indexes does a three-element array have?',
       explanation:
-        'The valid indexes are 0, 1 and 2. n[3] reads memory past the end of the array.',
+        'The indexes are 0, 1 and 2, so `n[3]` is outside the array. C does not check this: reading it is undefined behaviour. The program may use a wrong value, crash or seem to work.',
+    },
+    {
+      kind: 'select',
+      id: 'cs50-array-loop-check',
+      title: 'Which loop stays inside the array?',
+      role: 'application',
+      source: arrays,
+      context:
+        '`int n[4]` has four elements. The loop should read each one once.',
+      options: [
+        {
+          id: 'up-to-four',
+          label: 'for (int i = 0; i <= 4; i++)',
+          feedback:
+            'The last pass has `i` equal to 4 and reads `n[4]`, one past the end.',
+        },
+        { id: 'below-four', label: 'for (int i = 0; i < 4; i++)' },
+        {
+          id: 'from-one',
+          label: 'for (int i = 1; i <= 4; i++)',
+          feedback:
+            'This skips `n[0]` and reads `n[4]`, which is outside the array.',
+        },
+      ],
+      correctId: 'below-four',
+      hint: 'Which values of `i` are valid indexes for four elements?',
+      explanation:
+        'The valid indexes are 0 to 3. Starting at 0 and continuing while `i < 4` visits each of them once.',
     },
     {
       kind: 'learn',
@@ -234,12 +278,12 @@ const arraySession: MicroSession = {
       title: 'A string ends with a NUL character',
       role: 'explain',
       source: arrays,
-      idea: "In C a string is an array of char. A final NUL character, written '\\0', marks where it ends. strlen counts the characters before it.",
+      idea: "In C, a string is stored as an array of `char`, one byte per character for plain English text. A final NUL byte, written `'\\0'`, marks where it ends.\n`strlen` counts the bytes before the NUL.",
       example: {
         code: 'string s = "HI!";\n// memory: H  I  !  \\0',
-        note: 'Four bytes are used, and strlen(s) is 3.',
+        note: 'Four bytes are used, but `strlen(s)` is 3.',
       },
-      bridge: 'Count the characters of another string.',
+      bridge: 'Now find the length of another string.',
     },
     {
       kind: 'select',
@@ -249,97 +293,314 @@ const arraySession: MicroSession = {
       source: arrays,
       code: 'string s = "CS50";',
       options: [
-        { id: 'five', label: '5' },
+        {
+          id: 'five',
+          label: '5',
+          feedback: '5 counts the NUL byte too. `strlen` stops before it.',
+        },
         { id: 'four', label: '4' },
-        { id: 'three', label: '3' },
+        {
+          id: 'three',
+          label: '3',
+          feedback:
+            '3 is the index of the last character, `s[3]`. The length is one more.',
+        },
       ],
       correctId: 'four',
-      hint: 'strlen stops at the NUL character and does not count it.',
+      hint: 'Where does `strlen` stop, and does it count that byte?',
       explanation:
-        'C, S, 5 and 0 are four characters. The NUL after them uses a fifth byte but is not counted.',
+        'C, S, 5 and 0 are four characters, so `strlen(s)` is 4. The NUL after them takes a fifth byte but is not counted.',
     },
   ],
 };
 
 const searchSession: MicroSession = {
   id: 'cs50-search',
-  title: 'Searching and running time',
-  summary: 'Follow binary search and compare how algorithms grow.',
+  title: 'Binary search',
+  summary:
+    'Follow binary search round by round, to the target or to nothing left.',
   minutes: 3,
+  takeaway:
+    'Binary search needs sorted values. Each check either finds the target or drops the half where it cannot be.\nWhen no values are left, the target is not there.',
   cards: [
     {
       kind: 'learn',
       id: 'cs50-binary-search-learn',
-      title: 'Binary search halves the problem',
+      title: 'Search by halving',
       role: 'explain',
       source: algorithms,
-      idea: 'Binary search works on sorted values. It checks the middle value and discards the half that cannot contain the target.',
+      idea: 'On sorted values, binary search checks the middle. If it is the target, it stops. If the target is smaller, it keeps the left half; if larger, the right half.\nIt repeats on that half. When no values are left, the target is not there.',
       example: {
-        code: 'values: 1 3 5 7 9 11 13\nfind 11: middle 7, keep 9 11 13\n         middle 11, found',
-        note: 'Two checks. Linear search from the left needs six.',
+        code: '1 3 5 7 9 11 13   find 11\nmiddle 7: keep 9 11 13\nmiddle 11: found',
+        note: 'Two checks. From the left, it takes six.',
       },
-      bridge: 'Put the steps of binary search in order.',
+      bridge: 'Put the steps of one round in order.',
     },
     {
       kind: 'order',
       id: 'cs50-binary-search-order',
-      title: 'Put the steps in the right order',
+      title: 'Put the steps of one round in order',
       role: 'scaffold',
       source: algorithms,
-      context: 'The values are sorted. You are looking for one target.',
+      context: 'The values are sorted.',
       items: [
-        {
-          id: 'discard',
-          label: 'Discard the half that cannot hold the target',
-        },
+        { id: 'discard', label: 'Keep the half where it can be' },
         { id: 'middle', label: 'Look at the middle value' },
-        { id: 'repeat', label: 'Repeat with the half that is left' },
-        { id: 'compare', label: 'Compare it with the target' },
+        { id: 'repeat', label: 'Repeat, or stop if none are left' },
+        { id: 'compare', label: 'Stop if it is the target' },
       ],
       correctOrder: ['middle', 'compare', 'discard', 'repeat'],
-      hint: 'You need to compare a value before you know which half to drop.',
+      hint: 'You need to see the middle value before you can decide anything.',
       explanation:
-        'Look at the middle, compare, discard one half and repeat until the target is found or nothing is left.',
+        'Look at the middle and stop if it is the target. Otherwise keep the half where it can be, and repeat.',
     },
+    {
+      kind: 'select',
+      id: 'cs50-binary-search-side',
+      title: 'Where does the search go next?',
+      role: 'application',
+      source: algorithms,
+      context: 'Values: `2 4 6 8 10 12 14`. Target: `6`.',
+      question: 'The middle value is `8`. What happens next?',
+      options: [
+        { id: 'left', label: 'Search 2 4 6' },
+        {
+          id: 'right',
+          label: 'Search 10 12 14',
+          feedback:
+            '6 is smaller than 8, so in sorted values it can only be to the left.',
+        },
+        {
+          id: 'restart',
+          label: 'Check every value from 2',
+          feedback:
+            'That is linear search. Binary search uses the sorted order to drop half.',
+        },
+      ],
+      correctId: 'left',
+      hint: 'Is `6` smaller or larger than the middle value?',
+      explanation:
+        '6 is smaller than 8 and the values are sorted, so 6 can only be in the left half: `2 4 6`.',
+    },
+    {
+      kind: 'select',
+      id: 'cs50-binary-search-missing',
+      title: 'How does this search end?',
+      role: 'application',
+      source: algorithms,
+      context: 'Values: `1 3 5 7 9`. Target: `4`.',
+      options: [
+        { id: 'empty', label: 'Nothing is left: 4 is not there' },
+        {
+          id: 'closest',
+          label: 'It returns 3 or 5, the closest',
+          feedback: 'It looks for an exact match, never a nearby value.',
+        },
+        {
+          id: 'all',
+          label: 'It checks all five values',
+          feedback: 'Each round drops at least half, so it stops early.',
+        },
+      ],
+      correctId: 'empty',
+      hint: 'What does each round do to the values left?',
+      explanation:
+        'Each check keeps the half where 4 could be. Soon nothing is left: 4 is not there.',
+    },
+  ],
+};
+
+const runningTimeSession: MicroSession = {
+  id: 'cs50-running-time',
+  title: 'Running time and Big O',
+  summary: 'Read Big O as an upper bound and match tasks with how they grow.',
+  minutes: 3,
+  takeaway:
+    'Big O is an upper bound on how the steps grow with n, most often for the worst case.\nO(log n) grows far more slowly than O(n): doubling n adds about one step to binary search.',
+  cards: [
     {
       kind: 'learn',
       id: 'cs50-big-o-learn',
       title: 'Running time describes growth',
       role: 'explain',
       source: algorithms,
-      idea: 'Big O describes how the number of steps grows with the input size n in the worst case.',
+      idea: 'Big O gives an upper bound on how the number of steps grows with the input size n. It is most often used for the worst case.',
       example: {
         code: 'n = 1,000,000\nlinear: up to 1,000,000 checks\nbinary: about 20 checks',
-        note: 'Binary search is O(log n): doubling n adds only one check.',
+        note: 'Doubling n adds only about one check to binary search.',
       },
-      bridge: 'Match algorithms with their running times.',
+      bridge: 'Now see what doubling n does to each search.',
+    },
+    {
+      kind: 'select',
+      id: 'cs50-big-o-double-check',
+      title: 'What happens when n doubles?',
+      role: 'scaffold',
+      source: algorithms,
+      context: 'A sorted list grows from 1,000 to 2,000 values.',
+      question: 'How many checks does binary search need now?',
+      options: [
+        { id: 'one-more', label: 'About one more' },
+        {
+          id: 'twice',
+          label: 'Twice as many',
+          feedback:
+            'Twice as many is how linear search grows. One halving undoes the doubling.',
+        },
+        {
+          id: 'same',
+          label: 'The same number',
+          feedback: 'There are more values, so it needs one more halving.',
+        },
+      ],
+      correctId: 'one-more',
+      hint: 'How many halvings take 2,000 values back to 1,000?',
+      explanation:
+        'One halving takes 2,000 values back to 1,000: about one more check.',
+    },
+    {
+      kind: 'learn',
+      id: 'cs50-growth-rates-learn',
+      title: 'Common running times',
+      role: 'explain',
+      source: algorithms,
+      idea: 'Each bound names how the steps grow with n.',
+      definitions: [
+        { term: 'O(1)', text: 'the same steps for any n' },
+        { term: 'O(log n)', text: 'halve the values each step' },
+        { term: 'O(n)', text: 'look at each value once' },
+        { term: 'O(n²)', text: 'compare every pair of values' },
+      ],
+      example: {
+        code: 'O(1): 1    O(log n): 3\nO(n): 8    O(n²): 64',
+        note: 'Steps for n = 8: the order of growth, not an exact count.',
+      },
+      bridge: 'Match tasks with how their steps grow.',
     },
     {
       kind: 'match',
       id: 'cs50-big-o-match',
-      title: 'Match each algorithm with its running time',
+      title: 'Match each task with its running time',
       role: 'representation',
       source: algorithms,
       leftPresentation: 'text',
-      leftLabel: 'Algorithm',
-      rightLabel: 'Worst case',
+      leftLabel: 'Task',
+      rightLabel: 'Upper bound',
       pairs: [
-        { id: 'linear', left: 'Linear search', right: 'O(n)' },
-        { id: 'binary', left: 'Binary search', right: 'O(log n)' },
-        { id: 'selection', left: 'Selection sort', right: 'O(n²)' },
-        { id: 'merge', left: 'Merge sort', right: 'O(n log n)' },
+        { id: 'first', left: 'Print the first element', right: 'O(1)' },
+        { id: 'halving', left: 'Find a name by halving', right: 'O(log n)' },
+        { id: 'sum', left: 'Add up every element', right: 'O(n)' },
+        { id: 'pairs', left: 'Compare every pair', right: 'O(n²)' },
       ],
-      rightOrder: ['selection', 'merge', 'linear', 'binary'],
-      hint: 'Halving gives log n. Comparing every pair gives n².',
+      rightOrder: ['sum', 'pairs', 'first', 'halving'],
+      hint: 'Ask how many more steps each task needs when n doubles.',
       explanation:
-        'Linear search checks each value once. Binary search halves the values. Selection sort compares pairs. Merge sort splits in halves and merges n values at each level.',
+        'Reading one element takes the same steps for any n. Halving needs about log n steps. One pass takes n steps. Comparing every pair takes about n² steps.',
+    },
+  ],
+};
+
+const sortingSession: MicroSession = {
+  id: 'cs50-sorting',
+  title: 'Selection sort and merge sort',
+  summary: 'Trace one pass of selection sort and one step of a merge.',
+  minutes: 3,
+  takeaway:
+    'Selection sort fixes one position per pass by finding the smallest remaining value: about n²/2 comparisons, O(n²).\nMerge sort splits until single values remain, then merges sorted halves by always taking the smaller front value: O(n log n).',
+  cards: [
+    {
+      kind: 'learn',
+      id: 'cs50-selection-sort-learn',
+      title: 'Selection sort picks the smallest',
+      role: 'explain',
+      source: algorithms,
+      idea: 'Each pass finds the smallest unsorted value and swaps it into the next position on the left.\nThat is (n − 1) + (n − 2) + … + 1 comparisons, about n²/2: O(n²).',
+      example: {
+        code: '3 1 2\npass 1: 1 3 2\npass 2: 1 2 3',
+        note: 'Each pass fixes one more position.',
+      },
+      bridge: 'Now trace the first pass on a new list.',
+    },
+    {
+      kind: 'select',
+      id: 'cs50-selection-sort-check',
+      title: 'What is the list after pass 1?',
+      role: 'scaffold',
+      source: algorithms,
+      context: 'Selection sort on `7 4 9 2`.',
+      options: [
+        {
+          id: 'shifted',
+          label: '2 7 4 9',
+          feedback:
+            'Selection sort swaps: 7 moves to where 2 was. The values between do not shift.',
+        },
+        { id: 'swapped', label: '2 4 9 7' },
+        {
+          id: 'neighbours',
+          label: '4 7 2 9',
+          feedback:
+            'That pass compares neighbours, as bubble sort does. Selection sort first finds the smallest value.',
+        },
+      ],
+      correctId: 'swapped',
+      hint: 'Which value is smallest, and which value does it swap with?',
+      explanation:
+        '2 is the smallest, so it swaps with 7 in the first position: `2 4 9 7`. The rest stays unsorted for the next pass.',
+    },
+    {
+      kind: 'learn',
+      id: 'cs50-merge-sort-learn',
+      title: 'Merge sort merges halves',
+      role: 'explain',
+      source: algorithms,
+      idea: 'Merge sort halves the values until each part is one value, which is sorted. Then it merges, always taking the smaller front value.\nAbout log n levels, n values per level: O(n log n).',
+      example: {
+        code: 'merge 1 5 with 2 3\ntake 1, 2, 3, then 5',
+        note: 'Only the two front values are ever compared.',
+      },
+      bridge: 'Choose the next value in a merge.',
+    },
+    {
+      kind: 'select',
+      id: 'cs50-merge-check',
+      title: 'Which value comes next?',
+      role: 'application',
+      source: algorithms,
+      context: 'Merging `3 4 8` with `1 6 9`. So far: `1 3`.',
+      options: [
+        { id: 'four', label: '4' },
+        {
+          id: 'six',
+          label: '6',
+          feedback:
+            '6 is the front of the right half, but the front of the left half is smaller.',
+        },
+        {
+          id: 'eight',
+          label: '8',
+          feedback:
+            'A merge compares only the front value of each half, and 8 is not at the front.',
+        },
+      ],
+      correctId: 'four',
+      hint: 'Compare only the first remaining value of each half.',
+      explanation:
+        'The front values are 4 and 6. 4 is smaller, so it comes next: `1 3 4`.',
     },
   ],
 };
 
 export const cs50Microlearning: MicrolearningBank = {
-  coverageNote: 'Foreløpig: Week 0–3 (Scratch, C, Arrays og Algorithms).',
-  sessions: [sequence, variables, arraySession, searchSession],
+  coverageNote: 'Foreløpig øvelser til utvalgte temaer fra Week 0–3.',
+  sessions: [
+    sequence,
+    variables,
+    arraySession,
+    searchSession,
+    runningTimeSession,
+    sortingSession,
+  ],
   primers: [
     {
       ...sequence,
@@ -359,6 +620,9 @@ export const cs50Microlearning: MicrolearningBank = {
       ...arraySession,
       id: 'cs50-prepare-arrays',
       minutes: 2,
+      // Only what these two cards teach.
+      takeaway:
+        'In a declaration, the number in brackets is the size. Everywhere else it is an index, counted from 0, so the last element of an array of size n is at n − 1.',
       cards: arraySession.cards.slice(0, 2),
       prepares: ['week-2-lecture'],
     },
@@ -366,6 +630,8 @@ export const cs50Microlearning: MicrolearningBank = {
       ...searchSession,
       id: 'cs50-prepare-search',
       minutes: 2,
+      takeaway:
+        'Binary search needs sorted values. Each round checks the middle, stops at the target, and otherwise keeps the half where it can be.',
       cards: searchSession.cards.slice(0, 2),
       prepares: ['week-3-lecture'],
     },

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 import { RpgButton } from '@/features/rpg/components/RpgButton';
 
+import { shellLanguage } from './MicroContentLanguage';
+
 /**
  * The immersive frame for one microlearning surface: a close control, an
  * optional progress indicator, and the current card, and nothing else. It
@@ -13,6 +15,7 @@ import { RpgButton } from '@/features/rpg/components/RpgButton';
 export function MicroShell({
   children,
   closeTo,
+  lang = shellLanguage,
   name,
   progress,
   presentation,
@@ -20,6 +23,8 @@ export function MicroShell({
   presentation?: 'utviklerblikk';
   children: ReactNode;
   closeTo: string;
+  /** The shell's language: Norwegian, unless a whole screen is in another. */
+  lang?: string;
   /** What the surface is called for assistive technology (default Mikroøkt). */
   name?: string;
   /** Only while a session runs; `current` is the 1-based card on screen. */
@@ -35,7 +40,7 @@ export function MicroShell({
   return (
     <main
       aria-label={name ?? 'Mikroøkt'}
-      lang={presentation === 'utviklerblikk' ? 'nb' : undefined}
+      lang={lang}
       className={
         presentation === 'utviklerblikk'
           ? 'micro micro--utviklerblikk'

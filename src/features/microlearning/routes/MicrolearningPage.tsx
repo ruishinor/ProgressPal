@@ -3,6 +3,10 @@ import {
   useActionGuard,
 } from '@/features/microlearning/components/actionGuard';
 import { CardFrame } from '@/features/microlearning/components/CardFrame';
+import {
+  MicroContentLanguage,
+  shellLanguage,
+} from '@/features/microlearning/components/MicroContentLanguage';
 import { MicroShell } from '@/features/microlearning/components/MicroShell';
 import {
   RepeatList,
@@ -23,6 +27,7 @@ import {
 function Notice({
   context,
   kindLabel,
+  lang,
   title,
   withBack,
   backLabel,
@@ -30,11 +35,13 @@ function Notice({
   backLabel: string;
   context: string;
   kindLabel: string;
+  /** Set when the whole notice is in another language than the shell's. */
+  lang?: string;
   title: string;
   withBack: boolean;
 }) {
   return (
-    <MicroShell closeTo={rpgRoutePath}>
+    <MicroShell closeTo={rpgRoutePath} lang={lang}>
       <CardFrame
         action={
           withBack ? (
@@ -65,11 +72,14 @@ function Notice({
 export function MicrolearningPage({
   availability,
   bank,
+  contentLanguage,
   onStep,
   step,
 }: {
   availability: MicroAvailability;
   bank: MicrolearningBank | undefined;
+  /** The programme's content language (`en`, `nb`); the shell is Norwegian. */
+  contentLanguage?: string;
   onStep: (step: MicroStep) => void;
   step: MicroStep;
 }) {
@@ -81,6 +91,7 @@ export function MicrolearningPage({
         backLabel="Back to the Campaign"
         context="The active programme has no microlearning sessions."
         kindLabel="Microlearning"
+        lang="en"
         title="Nothing to practise here"
         withBack
       />
@@ -151,37 +162,43 @@ export function MicrolearningPage({
     );
 
   return (
-    <ActionGuardContext.Provider value={outer}>
-      {session !== undefined && step !== null && 'sessionId' in step ? (
-        <SessionRunner
-          key={session.id}
-          onExit={() => onStep(null)}
-          position={{
-            index: step.index,
-            onAdvance: (index) => onStep({ sessionId: session.id, index }),
-          }}
-          session={session}
-        />
-      ) : apart && step !== null && 'list' in step ? (
-        <MicroShell closeTo={rpgRoutePath}>
-          <RepeatList
-            onPick={pick}
-            repeat={repeat}
-            someRepeatLocked={someRepeatLocked}
+    <MicroContentLanguage.Provider
+      value={contentLanguage === shellLanguage ? undefined : contentLanguage}
+    >
+      <ActionGuardContext.Provider value={outer}>
+        {session !== undefined && step !== null && 'sessionId' in step ? (
+          <SessionRunner
+            key={session.id}
+            onExit={() => onStep(null)}
+            position={{
+              index: step.index,
+              onAdvance: (index) => onStep({ sessionId: session.id, index }),
+            }}
+            session={session}
           />
-        </MicroShell>
-      ) : (
-        <MicroShell closeTo={rpgRoutePath}>
-          <SessionPicker
-            coverageNote={bank.coverageNote}
-            onPick={pick}
-            onShowRepeat={apart ? () => onStep({ list: 'repeat' }) : undefined}
-            primer={primer}
-            repeat={repeat}
-            someRepeatLocked={someRepeatLocked}
-          />
-        </MicroShell>
-      )}
-    </ActionGuardContext.Provider>
+        ) : apart && step !== null && 'list' in step ? (
+          <MicroShell closeTo={rpgRoutePath}>
+            <RepeatList
+              onPick={pick}
+              repeat={repeat}
+              someRepeatLocked={someRepeatLocked}
+            />
+          </MicroShell>
+        ) : (
+          <MicroShell closeTo={rpgRoutePath}>
+            <SessionPicker
+              coverageNote={bank.coverageNote}
+              onPick={pick}
+              onShowRepeat={
+                apart ? () => onStep({ list: 'repeat' }) : undefined
+              }
+              primer={primer}
+              repeat={repeat}
+              someRepeatLocked={someRepeatLocked}
+            />
+          </MicroShell>
+        )}
+      </ActionGuardContext.Provider>
+    </MicroContentLanguage.Provider>
   );
 }

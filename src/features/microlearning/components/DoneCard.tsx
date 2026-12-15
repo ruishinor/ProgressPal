@@ -1,7 +1,10 @@
+import { useContext } from 'react';
 import { RpgButton } from '@/features/rpg/components/RpgButton';
 
 import { useActionGuard } from './actionGuard';
 import { CardFrame } from './CardFrame';
+import { InlineText } from './InlineText';
+import { MicroContentLanguage } from './MicroContentLanguage';
 
 /**
  * The end of a session, with an optional short learning reminder. The
@@ -19,6 +22,7 @@ export function DoneCard({
   takeaway?: string;
 }) {
   const guard = useActionGuard();
+  const contentLang = useContext(MicroContentLanguage);
 
   return (
     <CardFrame
@@ -51,8 +55,8 @@ export function DoneCard({
         takeaway === undefined ? undefined : (
           <>
             {takeaway.split('\n').map((paragraph, index) => (
-              <p className="micro-card__text" key={index}>
-                {paragraph}
+              <p className="micro-card__text" key={index} lang={contentLang}>
+                <InlineText text={paragraph} />
               </p>
             ))}
           </>

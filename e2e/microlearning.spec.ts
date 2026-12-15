@@ -37,6 +37,7 @@ type BankSession = {
   cards: PlanCard[];
   id: string;
   prepares?: string[];
+  takeaway?: string;
   title: string;
 };
 type CampaignRows = {
@@ -591,7 +592,10 @@ async function runSession(
   await runSessionOf(page, bank.sessions[sessionIndex]!, mode, checks);
 }
 
-/** Starts a session or a primer from the picker and plays it to its finish. */
+/**
+ * Starts a session or a primer from the picker (through the «Øv igjen»
+ * library when the picker names it in one row) and plays it to its finish.
+ */
 async function runSessionOf(
   page: Page,
   session: BankSession,
@@ -605,13 +609,36 @@ async function runSessionOf(
   if (checks.axe) {
     await assertAccessible(page, `${session.id}: picker`);
   }
+  if ((await sessionButton(page, session.title).count()) === 0) {
+    // The library may scroll: it is held to the enlarged-text contract.
+    await activate(page, page.getByRole('button', { name: /^Velg blant/ }));
+    await expect(heading).toHaveText('Øv igjen');
+    await assertEnlarged(page, `${session.id}: library`);
+    if (checks.axe) {
+      await assertAccessible(page, `${session.id}: library`);
+    }
+  }
   await activate(page, sessionButton(page, session.title));
 
   for (const [index, card] of session.cards.entries()) {
     await playCard(page, card, index, session.cards.length, mode, checks);
   }
 
-  await expect(heading).toHaveText('Økten er ferdig');
+  // A session with a takeaway ends on it: each paragraph as written, its code
+  // marks shown as code and not as backticks.
+  if (session.takeaway === undefined) {
+    await expect(heading).toHaveText('Økten er ferdig');
+  } else {
+    const reminder = page.getByRole('region', { name: 'Husk dette' });
+
+    await expect(heading).toHaveText('Husk dette');
+    for (const paragraph of session.takeaway.split('\n')) {
+      await expect(reminder).toContainText(paragraph.replaceAll('`', ''));
+    }
+    await expect(reminder.locator('code')).toHaveCount(
+      (session.takeaway.match(/`/g)?.length ?? 0) / 2,
+    );
+  }
   await assertState(page, `${session.id}: done`, checks);
   if (checks.axe) {
     await assertAccessible(page, `${session.id}: done`);
@@ -1074,9 +1101,11 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
     { axe: false, mode: 'retry-right', theme: 'dark' },
   ] as const;
 
-  test('a started Week 3 offers its primer and moves «Øv igjen» to a list that fits', async ({
-    page,
-  }) => {
+  // Six sessions are more than the picker's rows: the picker keeps its
+  // no-scroll contract and «Øv igjen» opens a library that may scroll. The
+  // library is held to the enlarged-text contract instead: one scroll
+  // context, nothing clipped or covered, every row reachable, in order.
+  const startedWeek3 = async (page: Page) => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
     await seedProgress(page, [
       ...progressRows(
@@ -1085,21 +1114,114 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
       ),
       ...progressRows(['week-3-lecture'], 'started'),
     ]);
-    await gotoPicker(page);
-    await expect(
-      sessionButton(page, 'Searching and running time'),
-    ).toBeVisible();
-    await assertFits(page, 'CS50x picker with primer');
+  };
+  const openLibrary = async (page: Page, scale?: Scale) => {
+    await gotoPicker(page, scale);
     await activate(
       page,
-      page.getByRole('button', { name: /^Velg blant 4 økter/ }),
+      page.getByRole('button', {
+        name: new RegExp(`^Velg blant ${cs50Bank.sessions.length} økter`),
+      }),
     );
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Øv igjen',
     );
-    await expect(page.getByRole('listitem')).toHaveCount(4);
-    await assertFits(page, 'CS50x «Øv igjen» list');
-    await assertAccessible(page, 'CS50x «Øv igjen» list');
+    await expect(page.getByRole('listitem')).toHaveCount(
+      cs50Bank.sessions.length,
+    );
+  };
+
+  test('a started Week 3 offers its primer and moves «Øv igjen» to a library every learner can reach', async ({
+    page,
+  }) => {
+    await startedWeek3(page);
+    await gotoPicker(page);
+    await expect(sessionButton(page, 'Binary search')).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(2);
+    for (const session of cs50Bank.sessions) {
+      await expect(
+        page.getByRole('button', { name: /^Velg blant/ }),
+      ).toContainText(session.title);
+    }
+    await assertFits(page, 'CS50x picker with primer');
+    await assertAccessible(page, 'CS50x picker with primer');
+
+    await openLibrary(page);
+    await assertEnlarged(page, 'CS50x «Øv igjen» library');
+    await assertAccessible(page, 'CS50x «Øv igjen» library');
+
+    // Keyboard: every row in order, on screen when focused, with a visible
+    // focus indicator; the route scrolls to bring the last ones into view.
+    const route = page.getByRole('main');
+    const rows: string[] = [];
+    const problems: string[] = [];
+
+    for (
+      let step = 0;
+      step < 12 && rows.length < cs50Bank.sessions.length;
+      step += 1
+    ) {
+      await page.keyboard.press('Tab');
+      const stop = (await page.evaluate(`(() => {
+        const micro = document.querySelector('.micro');
+        const el = document.activeElement;
+        if (!el || !micro.contains(el) || !el.closest('li')) return null;
+        const rect = el.getBoundingClientRect();
+        const shown = micro.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          indicated: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+          name: (el.querySelector('strong')?.textContent || '').trim(),
+          onScreen: rect.top >= shown.top - 0.5 && rect.bottom <= shown.bottom + 0.5,
+        };
+      })()`)) as { indicated: boolean; name: string; onScreen: boolean } | null;
+
+      if (stop === null) continue;
+      rows.push(stop.name);
+      if (!stop.onScreen) problems.push(`${stop.name}: focus is off screen`);
+      if (!stop.indicated) problems.push(`${stop.name}: no focus indicator`);
+    }
+    expect(rows).toEqual(cs50Bank.sessions.map((session) => session.title));
+    expect(problems).toEqual([]);
+    const scrolled = await route.evaluate((el) => el.scrollTop);
+
+    // The last row starts its session, which opens at the top of the route.
+    await waitOutGuard(page);
+    await page.keyboard.press('Enter');
+    const last = cs50Bank.sessions.at(-1)!;
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      last.cards[0]!.title,
+    );
+    expect(await route.evaluate((el) => el.scrollTop)).toBe(0);
+    await assertFits(page, `${last.title}: first card after the library`);
+    test.info().annotations.push({
+      description: `library scrolled ${scrolled}px to reach the last row at 360 x 560`,
+      type: 'library',
+    });
+  });
+
+  test('the «Øv igjen» library stays reachable at 320 px and with 200 % text', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 568, width: 320 });
+    await startedWeek3(page);
+    await gotoPicker(page);
+    await assertEnlarged(page, 'CS50x picker at 320 x 568');
+    await openLibrary(page);
+    await assertEnlarged(page, 'CS50x library at 320 x 568');
+    await assertAccessible(page, 'CS50x library at 320 x 568');
+
+    await page.setViewportSize(HARD);
+    for (const scale of [
+      { mechanism: 'root', percent: 200 },
+      { mechanism: 'text', percent: 200 },
+    ] as const) {
+      await gotoPicker(page, scale);
+      await assertEnlarged(page, `CS50x picker, ${scale.mechanism} 200 %`);
+      await openLibrary(page, scale);
+      await assertEnlarged(page, `CS50x library, ${scale.mechanism} 200 %`);
+    }
   });
 
   for (const walk of walks) {

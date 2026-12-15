@@ -770,3 +770,24 @@ body:has(.micro) {
 .micro-teaching__table td {
   font-family: monospace;
 }
+
+/* What a card says in its own language (CS50x: English) inside the
+   Norwegian shell: laid out exactly as the prompt it sits in. */
+.micro-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+/* Code named inside card prose (`strlen`): set apart from the words around
+   it. Its own line height is 1, so a monospace font never makes its line
+   taller than the prose lines around it. */
+.micro-inline-code {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 0.25rem;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.95em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  padding: 0 0.2em;
+}

@@ -180,6 +180,7 @@ export function MicrolearningRoute() {
     <MicrolearningPage
       availability={availability}
       bank={bank}
+      contentLanguage={scope.content.language}
       onStep={(next) =>
         navigate(
           { pathname: location.pathname, search: searchFor(open, next) },

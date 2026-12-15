@@ -1,22 +1,47 @@
 # ProgressPal current state
 
-**CS50x Mikroøkt Weeks 2–3 — PR candidate, 2026-12-15.** Branch
-`charlie/eloquent-bell-88ot2y` from master `0e8ab4c`. Adds original
-practice for Week 2 (Arrays: index, bounds, strings and `strlen`) and Week 3
-(Algorithms: binary search, Big O), each with a primer for its lecture.
-CS50x now has four sessions, so the picker stays within its four rows. A
-new E2E walk drives every CS50x card through every retry state at 360 × 560
-with axe; it found that the existing Week 1 card `cs50-c-condition-check`
-overflowed the card contract by 10 px, so its title is shortened. No
-schema, persistence, availability rule or card ID changes. Weeks 4 onwards
-remain uncovered: adding them needs a picker design that holds more than
-four «Øv igjen» rows, and a budget decision: JavaScript gzip moves from
-499,315 B to 500,757 B (+1,442 B) of the 505,000 B ceiling. The same
-candidate clears three new high advisories that would fail the gate's
-audit on any candidate: overrides `cross-spawn` 7.1.0 → 7.1.2 and
-`minimatch` 11.0.1 → 11.0.13, and `ws` 8.22.0 → 8.23.2 under Pyodide
-(supersedes Dependabot #128). `npm audit` reports 0 vulnerabilities. Merge to master is a production release and needs
-an explicit owner instruction.
+**CS50x Mikroøkt Weeks 2–3 — PR candidate, revised 2026-12-15.** Branch
+`charlie/eloquent-bell-88ot2y` from master `0e8ab4c`. Original practice for
+selected topics of Week 2 and Week 3, not full coverage of either week:
+Arrays (size in a declaration versus an index elsewhere, out-of-bounds
+access as undefined behaviour, loop bounds, `strlen` counting bytes before
+the NUL), Binary search (which half, and how a search for a missing value
+ends), Running time (Big O as an upper bound, what doubling n does, four
+common bounds) and Sorting (one selection sort pass, one merge step).
+Every Learn card is followed by practice, wrong choices explain themselves,
+and every new session ends with a takeaway; a primer cut from a session has
+its own, and the bank validator rejects a primer that reuses a reminder of
+cards it does not have. CS50x now has six «Øv igjen» sessions, four primers
+and 26 unique cards. Week 0–1 card IDs and answer IDs are unchanged; the
+Week 1 card `cs50-c-condition-check` has a shorter title so it fits.
+
+The picker keeps its four rows and its no-scroll contract. When more
+sessions are open, «Øv igjen» is one row that names them and opens a library
+screen of its own; the library may scroll and is held to the larger-text
+contract instead (one scroll context, nothing clipped or covered, every row
+reachable in order by keyboard, at 320 px and with 200 % text). The domain
+validator no longer caps a bank at four sessions. Card prose marks code with
+backticks, rendered as `<code>`; the validator requires them to pair in
+prose and rejects them in titles, labels and tokens. CS50x card content
+carries `lang="en"`; the Mikroøkt shell now declares `lang="nb"` itself,
+because the document root is English.
+
+Budgets, measured separately on this build: JavaScript gzip 503,788 B of
+505,000 B (master 499,315 B; +4,473 B, of which the CS50x bank source
+accounts for most: it ships inside a JavaScript chunk, not as packaged
+curriculum); CSS gzip 22,840 B (warning level 25,000 B); packaged curriculum
+279,272 B of 285,000 B and the Python runtime unchanged. No ceiling moves.
+With 1,212 B of JavaScript headroom left, CS50x Week 4 onwards needs either
+a packaged-content path for microlearning banks or an owner budget decision.
+
+Validated locally with the substituted Chromium build: unit and integration
+suites for the changed areas, and `e2e/microlearning.spec.ts` (every CS50x
+card in every retry state at 360 × 560 with axe in both themes, the library
+checks). The hosted release gate has not run on this revision. The same
+candidate clears three high advisories: overrides `cross-spawn` 7.1.0 →
+7.1.2 and `minimatch` 11.0.1 → 11.0.13, and `ws` 8.22.0 → 8.23.2 under
+Pyodide (supersedes Dependabot #128). Merge to master is a production
+release and needs an explicit owner instruction.
 
 **PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
 Utviklerblikk discovery and programme-specific Mikroøkt are separated.

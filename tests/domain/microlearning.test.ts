@@ -138,19 +138,89 @@ describe('findMicrolearningBankIssues', () => {
     expect(issues(valid)).toEqual([]);
   });
 
-  it('rejects a fifth session: the picker is one screen and does not scroll', () => {
-    const sessions = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+  it('accepts more than four sessions: «Øv igjen» moves to its own library screen', () => {
+    const sessions = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
       ...valid,
       id,
       cards: valid.cards.map((card) => ({ ...card, id: `${id}-${card.id}` })),
     }));
 
-    expect(findMicrolearningBankIssues({ sessions }, units)).toContain(
-      'microlearning bank offers more than four sessions',
-    );
+    expect(findMicrolearningBankIssues({ sessions }, units)).toEqual([]);
+    // Size is not the rule; identity still is.
     expect(
-      findMicrolearningBankIssues({ sessions: sessions.slice(0, 4) }, units),
+      findMicrolearningBankIssues(
+        { sessions: [...sessions, sessions[0]!] },
+        units,
+      ),
+    ).toContain('session "a" needs a unique lowercase ID');
+  });
+
+  it('sets code apart only in prose, where the marks pair up', () => {
+    const marked = replaceCard('s1', {
+      hint: 'Les `x` først.',
+      explanation: '`x = 1` gir `1`.',
+    });
+
+    expect(issues(marked)).toEqual([]);
+    expect(issues(replaceCard('s1', { hint: 'Les `x først.' }))).toEqual([
+      'card "s1" has an unpaired code mark in "hint"',
+    ]);
+    expect(issues({ ...valid, takeaway: 'Husk `x`.\nOg `y.' })).toEqual([
+      'session "okt" has an unpaired code mark in "takeaway"',
+    ]);
+    // Titles, answer labels and tokens are plain accessible names.
+    expect(issues(replaceCard('s1', { title: 'Hva er `x`?' }))).toEqual([
+      'card "s1" marks code in "title", which is shown as plain text',
+    ]);
+    expect(
+      issues(
+        replaceCard('s1', {
+          options: [
+            { id: 'a', label: '`1`' },
+            { id: 'b', label: '2' },
+          ],
+        }),
+      ),
+    ).toEqual([
+      'card "s1" marks code in "label", which is shown as plain text',
+    ]);
+    expect(
+      issues(
+        replaceCard('a1', {
+          tokens: [
+            { id: 'two', text: '`2`' },
+            { id: 'one', text: '1' },
+          ],
+        }),
+      ),
+    ).toEqual(['card "a1" marks code in "text", which is shown as plain text']);
+    // A code block is code: a backtick there is part of the program.
+    expect(
+      issues(
+        replaceCard('l1', { example: { code: 'echo `date`', note: 'Note.' } }),
+      ),
     ).toEqual([]);
+  });
+
+  it('ends a primer cut from a session with its own takeaway', () => {
+    const taught = { ...valid, takeaway: 'Alt økten dekker.' };
+    const cut = {
+      ...taught,
+      id: 'forb',
+      cards: valid.cards.slice(0, 2),
+      prepares: ['s1-m02-o01'],
+    };
+    const bank = (primer: MicroSession & { prepares: string[] }) =>
+      findMicrolearningBankIssues(
+        { sessions: [taught], primers: [primer] },
+        units,
+      );
+
+    expect(bank(cut)).toContain(
+      'primer "forb" ends with the takeaway of session "okt", which covers cards it does not have',
+    );
+    expect(bank({ ...cut, takeaway: 'Det primeren lærte.' })).toEqual([]);
+    expect(bank({ ...cut, takeaway: undefined })).toEqual([]);
   });
 
   it('rejects an empty bank and a session of the wrong size', () => {

@@ -118,7 +118,10 @@ type MicroVisualBlock =
 export type MicroLearnCard = MicroCardBase & {
   readonly kind: 'learn';
   readonly role: 'explain';
-  /** Plain text; a line break starts a new paragraph. */
+  /**
+   * Plain text; a line break starts a new paragraph, and text between
+   * backticks (`strlen`) is code. The bank validator checks that they pair.
+   */
   readonly idea: string;
   readonly board?: MicroKanbanBoard;
   readonly visual?: {
@@ -131,7 +134,8 @@ export type MicroLearnCard = MicroCardBase & {
   /**
    * Key words, each with a short plain explanation, shown after the idea with
    * the word in bold. Structured data rather than markup, so nothing in the
-   * text itself is ever interpreted. Optional.
+   * text itself is interpreted but code marks (`strlen`), which the bank
+   * validator checks pair up. Optional.
    */
   readonly definitions?: readonly {
     readonly term: string;
@@ -727,10 +731,9 @@ export function findMicrolearningBankIssues(
   if (bank.sessions.length === 0) {
     issues.push('microlearning bank has no sessions');
   }
-  // The picker is one screen that does not scroll: four sessions fit a phone.
-  if (bank.sessions.length > 4) {
-    issues.push('microlearning bank offers more than four sessions');
-  }
+  // No cap on the number of sessions: the picker keeps its four rows, and
+  // when more are open «Øv igjen» moves to a library screen of its own, which
+  // lists every open session and scrolls like the route at larger text.
 
   for (const session of bank.sessions) {
     if (!idPattern.test(session.id) || sessionIds.has(session.id)) {
@@ -746,6 +749,8 @@ export function findMicrolearningBankIssues(
     if (!Number.isInteger(session.minutes) || session.minutes < 1) {
       issues.push(`session "${session.id}" needs whole minutes`);
     }
+
+    issues.push(...findSessionCodeMarkIssues(session));
 
     session.cards.forEach((card, index) => {
       if (!idPattern.test(card.id) || cardIds.has(card.id)) {
@@ -797,6 +802,20 @@ export function findMicrolearningBankIssues(
     }
     if (primer.cards[0]?.kind !== 'learn') {
       issues.push(`primer "${primer.id}" must start by teaching`);
+    }
+    issues.push(...findSessionCodeMarkIssues(primer));
+    // A primer cut from a session ends with what it taught, not with the
+    // reminder of everything the whole session covers.
+    for (const session of bank.sessions) {
+      if (
+        primer.takeaway !== undefined &&
+        primer.takeaway === session.takeaway &&
+        !session.cards.every((card) => primer.cards.includes(card))
+      ) {
+        issues.push(
+          `primer "${primer.id}" ends with the takeaway of session "${session.id}", which covers cards it does not have`,
+        );
+      }
     }
 
     primer.cards.forEach((card, index) => {
@@ -972,6 +991,7 @@ function findTrackIssues(
       if ((session.takeaway ?? '').trim() === '') {
         issues.push(`session "${session.id}" needs a takeaway`);
       }
+      issues.push(...findSessionCodeMarkIssues(session));
 
       session.cards.forEach((card, index) => {
         if (!idPattern.test(card.id) || cardIds.has(card.id)) {
@@ -998,6 +1018,73 @@ function findTrackIssues(
   }
 
   return issues;
+}
+
+/**
+ * The prose fields that set code apart: text between backticks (`strlen`)
+ * renders as code there. Everything else a session or card shows (titles,
+ * summaries, answer labels, tokens, pairs, visuals) is plain text and often an
+ * accessible name the learner acts on, so a backtick there would be shown as
+ * a backtick. Code blocks (`code`) are code and are left alone.
+ */
+const codeMarkedProse = new Set([
+  'bridge',
+  'context',
+  'explanation',
+  'feedback',
+  'hint',
+  'idea',
+  'note',
+  'question',
+  'takeaway',
+  'text',
+]);
+const plainSubtrees = new Set(['board', 'tokens', 'visual']);
+
+function findCodeMarkIssues(
+  owner: string,
+  value: unknown,
+  key = '',
+  plain = false,
+): string[] {
+  if (typeof value === 'string') {
+    const marks = value.split('`').length - 1;
+
+    if (marks === 0 || key === 'code') {
+      return [];
+    }
+    if (!plain && codeMarkedProse.has(key)) {
+      return marks % 2 === 0
+        ? []
+        : [`${owner} has an unpaired code mark in "${key}"`];
+    }
+    return [`${owner} marks code in "${key}", which is shown as plain text`];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) =>
+      findCodeMarkIssues(owner, entry, key, plain),
+    );
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([childKey, child]) =>
+      findCodeMarkIssues(
+        owner,
+        child,
+        childKey,
+        plain || plainSubtrees.has(key),
+      ),
+    );
+  }
+  return [];
+}
+
+/** A session's own text (its cards are checked as cards). */
+function findSessionCodeMarkIssues(session: MicroSession): string[] {
+  return Object.entries(session).flatMap(([key, value]) =>
+    key === 'cards'
+      ? []
+      : findCodeMarkIssues(`session "${session.id}"`, value, key),
+  );
 }
 
 /**
@@ -1034,6 +1121,7 @@ function findCardIssues(
 
   return [
     ...issues,
+    ...findCodeMarkIssues(`card "${card.id}"`, card),
     ...findCardShapeIssues(card, { track: track !== undefined }),
   ];
 }

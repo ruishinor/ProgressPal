@@ -13,10 +13,10 @@ required the CS50x links and track to be absent.
   study guides, lesson content, progress, curriculum-related XP and earned
   awards. The respective curriculum and assessment rules remain intact.
 - Programme-specific Mikroøkt: native primer and reached-topic repetition
-  only. Programvareutvikling retains its existing bank. CS50x covers
-  Weeks 0–3: Scratch, C, Arrays and Algorithms (four primers, four
-  repetition sessions, 17 unique cards). Weeks 4 onwards are not represented
-  as covered. Empty, failed and absent-bank
+  only. Programvareutvikling retains its existing bank. CS50x practises
+  selected topics of Weeks 0–3: Scratch, C, Arrays and Algorithms (four
+  primers, six repetition sessions, 26 unique cards). No week is covered in
+  full, and Weeks 4 onwards are not represented. Empty, failed and absent-bank
   states are explicit, not reasons to remove discovery.
 - Shared interface and learner controls: profile, Activity, settings, theme,
   focus and session surfaces; programme-specific study records stay scoped.

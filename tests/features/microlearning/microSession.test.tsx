@@ -679,7 +679,7 @@ describe('format integrity: words in bold, explanations and code untouched', () 
     expect(document.querySelector('.micro-card__prompt strong')).toBeNull();
   });
 
-  it('never reads markup in a definition and keeps code characters literal', () => {
+  it('reads no markup but code marks, and keeps code characters literal', () => {
     const card: MicroCard = {
       bridge: 'Neste: prøv selv.',
       definitions: [
@@ -714,7 +714,11 @@ describe('format integrity: words in bold, explanations and code untouched', () 
       screen.getByText('<b>ikke HTML</b> og **ikke fet**.', { exact: false }),
     ).toBeInTheDocument();
     expect(document.querySelector('.micro b, .micro em')).toBeNull();
-    expect(screen.getByText('Idé med `kode` og «sitat».').tagName).toBe('P');
+    // Code marks are the one thing read: the marked word is code, the rest prose.
+    const idea = screen.getByText('kode', { selector: 'code' }).parentElement!;
+
+    expect(idea.tagName).toBe('P');
+    expect(idea).toHaveTextContent(/^Idé med kode og «sitat»\.$/);
     expect(document.querySelector('.micro-code code')?.textContent).toBe(
       'tall = 2 * 3\n    tekst = "**"',
     );
