@@ -37,11 +37,14 @@ a packaged-content path for microlearning banks or an owner budget decision.
 Validated locally with the substituted Chromium build: unit and integration
 suites for the changed areas, and `e2e/microlearning.spec.ts` (every CS50x
 card in every retry state at 360 × 560 with axe in both themes, the library
-checks). The hosted release gate has not run on this revision. The same
-candidate clears three high advisories: overrides `cross-spawn` 7.1.0 →
-7.1.2 and `minimatch` 11.0.1 → 11.0.13, and `ws` 8.22.0 → 8.23.2 under
-Pyodide (supersedes Dependabot #128). Merge to master is a production
-release and needs an explicit owner instruction.
+checks). The same candidate clears three high advisories: overrides
+`cross-spawn` 7.1.0 → 7.1.2 and `minimatch` 11.0.1 → 11.0.13, and `ws`
+8.22.0 → 8.23.2 under Pyodide (supersedes Dependabot #128). The hosted gate
+on the corrected head failed only its audit, on a moderate `semver` advisory
+published since the previous run (GHSA-rfgr-cjwv-66j6), which fails master
+too; `semver` 6.3.1 → 6.3.2 and 7.8.4 → 7.8.6 within the existing ranges of
+`@babel/core` and `typescript-estree` (dev tooling only) clear it. Merge to
+master is a production release and needs an explicit owner instruction.
 
 **PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
 Utviklerblikk discovery and programme-specific Mikroøkt are separated.
