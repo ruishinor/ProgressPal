@@ -11,7 +11,11 @@ overflowed the card contract by 10 px, so its title is shortened. No
 schema, persistence, availability rule or card ID changes. Weeks 4 onwards
 remain uncovered: adding them needs a picker design that holds more than
 four «Øv igjen» rows, and a budget decision: JavaScript gzip moves from
-499,315 B to 500,757 B (+1,442 B) of the 505,000 B ceiling. Merge to master is a production release and needs
+499,315 B to 500,757 B (+1,442 B) of the 505,000 B ceiling. The same
+candidate clears three new high advisories that would fail the gate's
+audit on any candidate: overrides `cross-spawn` 7.1.0 → 7.1.2 and
+`minimatch` 11.0.1 → 11.0.13, and `ws` 8.22.0 → 8.23.2 under Pyodide
+(supersedes Dependabot #128). `npm audit` reports 0 vulnerabilities. Merge to master is a production release and needs
 an explicit owner instruction.
 
 **PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
