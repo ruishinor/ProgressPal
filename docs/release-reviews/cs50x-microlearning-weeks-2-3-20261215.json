@@ -4,17 +4,18 @@
   "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "5571de2cca3f6830926da53a508bb5ee46a6ccea",
+    "payloadTree": "cb8c07d9ee560da49d7f1cc5b2489c76adae81b5",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
-    "summary": "Implementer review of candidate 6a0cdf5 (on fc7fef1, from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): corrected CS50x Week 2 and Week 3 practice (arrays and strings, binary search, running time, sorting; six sessions, four primers, 26 unique cards), takeaways, a scalable «Øv igjen» library, code marks and content language in Mikroøkt, the earlier Week 1 title fix and dependency remediation, tests and documentation.",
+    "summary": "Implementer review of candidate 863f123 (6a0cdf5 and a semver lockfile update, on fc7fef1, from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): corrected CS50x Week 2 and Week 3 practice (arrays and strings, binary search, running time, sorting; six sessions, four primers, 26 unique cards), takeaways, a scalable «Øv igjen» library, code marks and content language in Mikroøkt, the earlier Week 1 title fix and dependency remediation, tests and documentation.",
     "evidence": [
       "All 23 changed files reviewed against the diff from fc7fef1. No persistence, schema, availability rule or Campaign change. Week 0–1 card IDs and answer IDs on master are unchanged (compared programmatically).",
       "Content reviewed card by card in learner order, then answer keys, distractors, hints, feedback and done states; every trace and count re-derived by hand (array values, binary search rounds, selection sort passes, merge steps, log2 8 = 3, log2 1,000,000 ≈ 20).",
       "Local Node 24.22.3 / npm 11.19.1: full Vitest run 231 files / 3,797 tests passed; full lint, format check, typecheck and circular check passed.",
       "Managed E2E on Chromium (Playwright 1.60 driving a newer pre-installed Chromium build, not the pinned download): e2e/microlearning.spec.ts 57 tests passed, including every CS50x card in every retry state at 360 x 560 with axe in both themes, the library at 360 x 560, 320 x 568 and 200 % root and text scale, keyboard order and focus in the library, and the takeaway check on every done card.",
       "Bundle budget measured separately: JavaScript gzip 503,788 B of 505,000 B (master 499,315 B), CSS gzip 22,840 B, packaged curriculum 279,272 B and runtime 6,398,912 B unchanged; no violations, no ceiling changed.",
+      "Hosted Release validation run 49677768160 on 17e1246 failed only the Unit stage's npm audit: GHSA-rfgr-cjwv-66j6 (moderate, semver ReDoS), published after the previous green run and present on master. Fixed by semver 6.3.2 and 7.8.6 within existing ranges; after npm ci: npm audit 0 vulnerabilities, full lint, typecheck and 165 release-script tests passed.",
       "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
     ]
   },
@@ -87,6 +88,13 @@
       "severity": "P2",
       "description": "Override bumps could change tooling behaviour (glob matching in eslint and scripts, process spawning in the gate).",
       "resolution": "Patch-level bumps within the same majors; full lint, format check and all release-script tests pass locally; the hosted gate exercises the rest.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-11",
+      "severity": "P2",
+      "description": "A moderate semver advisory published between hosted runs fails the gate's audit on every candidate, master included; the same failure family as the three advisories cleared earlier in this candidate.",
+      "resolution": "Lockfile-only update of the two semver copies (dev tooling) within their parents' ranges; no override, package.json unchanged, audit clean.",
       "status": "resolved"
     }
   ],
