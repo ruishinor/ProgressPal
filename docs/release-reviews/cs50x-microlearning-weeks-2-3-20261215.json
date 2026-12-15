@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "module": "cs50x-microlearning-weeks-2-3-20261215",
+  "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
+  "binding": {
+    "kind": "payload-tree",
+    "payloadTree": "9a70422adde7ae4e2677321a016e4438f8e252e5",
+    "excludedPath": "docs/release-reviews"
+  },
+  "reviewScope": {
+    "summary": "Implementer review of candidate 988b4a78e4345069a72a3a2015b3972321a9c2b8 from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4: CS50x Mikroøkt Weeks 2 and 3 (two sessions, two primers), one shortened Week 1 card title, unit and E2E coverage, and documentation.",
+    "evidence": [
+      "All six changed files reviewed; no persistence, schema, availability rule, card ID or answer ID changes. The bank validates at programme load.",
+      "Local Node 24.22.3 / npm 11.19.1: typecheck, eslint and prettier on changed files passed; 38 Vitest files / 511 tests passed (tests/programmes, tests/app/microlearningRoute.test.tsx, tests/architecture).",
+      "Managed E2E on Chromium (Playwright 1.60 driving the pre-installed Chromium build): 7 CS50x tests passed, including every CS50x card in every retry state at 360 x 560 in both themes with axe, and the primer-plus-list picker.",
+      "Rendered screenshots of the new Learn, Tap, Order and Match cards were inspected; a bridge that named the wrong practice and a wrapping code line were corrected before this candidate.",
+      "Bundle budget: JavaScript gzip 500,757 B of 505,000 B (master 499,315 B); no violations. No circular dependencies.",
+      "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
+    ]
+  },
+  "adversarialFindings": [
+    {
+      "id": "CS50-W23-01",
+      "severity": "P2",
+      "description": "The existing Week 1 card cs50-c-condition-check overflowed the 360 x 560 card contract by 10 px in production; CS50x cards had never been walked.",
+      "resolution": "Title shortened; the new every-card CS50x walk now guards all CS50x cards.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-02",
+      "severity": "P2",
+      "description": "Adding Weeks 4 onwards would exceed the four-row picker and approach the 505,000 B JavaScript ceiling (4,243 B remain).",
+      "resolution": "Scope stops at Week 3; the constraint is recorded in docs/CURRENT_STATE.md for an owner budget and picker decision.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-03",
+      "severity": "P2",
+      "description": "Implementer self-review is not independent review; editorial judgement on the English CS50x teaching copy is the implementer's.",
+      "resolution": "Provenance stated. Owner policy 2026-11-27 accepts a scoped implementer review; the hosted gate remains mandatory.",
+      "status": "accepted-risk"
+    }
+  ],
+  "retrospective": {
+    "decision": "proceed",
+    "summary": "No P0/P1 or open findings. Proceed to hosted certification. Merging to master is a production release and needs an explicit owner instruction."
+  }
+}
