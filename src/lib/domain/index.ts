@@ -6,3 +6,4 @@ export * from './types';
 export * from './learnerEvidence';
 export * from './lessonContent';
 export * from './microlearning';
+export * from './microlearningPackage';

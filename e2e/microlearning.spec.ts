@@ -594,7 +594,10 @@ async function runSession(
 
 /**
  * Starts a session or a primer from the picker (through the «Øv igjen»
- * library when the picker names it in one row) and plays it to its finish.
+ * library when the picker gives it one row beside a primer) and plays it to
+ * its finish. Beside a primer the picker is one screen; without one it lists
+ * every open session and, with more than four, is held to the library's
+ * enlarged-text contract instead (one scroll context, every row reachable).
  */
 async function runSessionOf(
   page: Page,
@@ -605,7 +608,11 @@ async function runSessionOf(
   const heading = page.getByRole('heading', { level: 1 });
 
   await expect(heading).toHaveText('Velg en mikroøkt');
-  await assertState(page, `${session.id}: picker`, checks);
+  if ((await page.getByRole('listitem').count()) > 4) {
+    await assertEnlarged(page, `${session.id}: picker`);
+  } else {
+    await assertState(page, `${session.id}: picker`, checks);
+  }
   if (checks.axe) {
     await assertAccessible(page, `${session.id}: picker`);
   }
@@ -668,6 +675,40 @@ async function openPicker(
 }
 
 /** Opens `/rpg/micro` directly, as a link or a bookmark would. */
+/**
+ * Tabs through the session rows of the screen in order and reports, for each
+ * row reached, its title, whether it was on screen when focused (the route
+ * scrolls it into view) and whether a focus indicator showed.
+ */
+async function tabThroughRows(page: Page, count: number) {
+  const rows: string[] = [];
+  const problems: string[] = [];
+
+  for (let step = 0; step < count + 6 && rows.length < count; step += 1) {
+    await page.keyboard.press('Tab');
+    const stop = (await page.evaluate(`(() => {
+      const micro = document.querySelector('.micro');
+      const el = document.activeElement;
+      if (!el || !micro.contains(el) || !el.closest('li')) return null;
+      const rect = el.getBoundingClientRect();
+      const shown = micro.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        indicated: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+        name: (el.querySelector('strong')?.textContent || '').trim(),
+        onScreen: rect.top >= shown.top - 0.5 && rect.bottom <= shown.bottom + 0.5,
+      };
+    })()`)) as { indicated: boolean; name: string; onScreen: boolean } | null;
+
+    if (stop === null) continue;
+    rows.push(stop.name);
+    if (!stop.onScreen) problems.push(`${stop.name}: focus is off screen`);
+    if (!stop.indicated) problems.push(`${stop.name}: no focus indicator`);
+  }
+
+  return { problems, rows };
+}
+
 async function gotoPicker(page: Page, scale?: Scale) {
   await page.goto('/rpg/micro');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -1090,8 +1131,8 @@ test.describe('CS50x microlearning', () => {
 });
 
 // Every card of the CS50x bank, in every state, under the same hard contract.
-// All four lectures are reached, so every «Øv igjen» session is open and no
-// primer is offered (their lectures are complete).
+// All four lectures are complete, so every «Øv igjen» session is open, no
+// primer is offered, and the picker lists all six sessions itself.
 test.describe('CS50x microlearning, every card at 360 x 560', () => {
   test.use({ viewport: HARD });
 
@@ -1101,10 +1142,11 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
     { axe: false, mode: 'retry-right', theme: 'dark' },
   ] as const;
 
-  // Six sessions are more than the picker's rows: the picker keeps its
-  // no-scroll contract and «Øv igjen» opens a library that may scroll. The
-  // library is held to the enlarged-text contract instead: one scroll
-  // context, nothing clipped or covered, every row reachable, in order.
+  // Beside a primer, six sessions are more than the picker's rows: the picker
+  // keeps its no-scroll contract and «Øv igjen» opens a library that may
+  // scroll. Without a primer the picker is that library. Either list is held
+  // to the enlarged-text contract: one scroll context, nothing clipped or
+  // covered, every row reachable, in order.
   const startedWeek3 = async (page: Page) => {
     await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
     await seedProgress(page, [
@@ -1138,11 +1180,18 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
     await gotoPicker(page);
     await expect(sessionButton(page, 'Binary search')).toBeVisible();
     await expect(page.getByRole('listitem')).toHaveCount(2);
-    for (const session of cs50Bank.sessions) {
-      await expect(
-        page.getByRole('button', { name: /^Velg blant/ }),
-      ).toContainText(session.title);
-    }
+    // One row of fixed size: the count, two titles in English, and how many more.
+    const entry = page.getByRole('button', { name: /^Velg blant/ });
+    const [first, second, third] = cs50Bank.sessions;
+
+    await expect(entry.locator('small')).toHaveText(
+      `${first!.title} · ${second!.title} og ${cs50Bank.sessions.length - 2} til`,
+    );
+    await expect(entry.locator('small [lang="en"]')).toHaveText([
+      first!.title,
+      second!.title,
+    ]);
+    await expect(entry).not.toContainText(third!.title);
     await assertFits(page, 'CS50x picker with primer');
     await assertAccessible(page, 'CS50x picker with primer');
 
@@ -1153,34 +1202,11 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
     // Keyboard: every row in order, on screen when focused, with a visible
     // focus indicator; the route scrolls to bring the last ones into view.
     const route = page.getByRole('main');
-    const rows: string[] = [];
-    const problems: string[] = [];
+    const { problems, rows } = await tabThroughRows(
+      page,
+      cs50Bank.sessions.length,
+    );
 
-    for (
-      let step = 0;
-      step < 12 && rows.length < cs50Bank.sessions.length;
-      step += 1
-    ) {
-      await page.keyboard.press('Tab');
-      const stop = (await page.evaluate(`(() => {
-        const micro = document.querySelector('.micro');
-        const el = document.activeElement;
-        if (!el || !micro.contains(el) || !el.closest('li')) return null;
-        const rect = el.getBoundingClientRect();
-        const shown = micro.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        return {
-          indicated: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
-          name: (el.querySelector('strong')?.textContent || '').trim(),
-          onScreen: rect.top >= shown.top - 0.5 && rect.bottom <= shown.bottom + 0.5,
-        };
-      })()`)) as { indicated: boolean; name: string; onScreen: boolean } | null;
-
-      if (stop === null) continue;
-      rows.push(stop.name);
-      if (!stop.onScreen) problems.push(`${stop.name}: focus is off screen`);
-      if (!stop.indicated) problems.push(`${stop.name}: no focus indicator`);
-    }
     expect(rows).toEqual(cs50Bank.sessions.map((session) => session.title));
     expect(problems).toEqual([]);
     const scrolled = await route.evaluate((el) => el.scrollTop);
@@ -1221,6 +1247,117 @@ test.describe('CS50x microlearning, every card at 360 x 560', () => {
       await assertEnlarged(page, `CS50x picker, ${scale.mechanism} 200 %`);
       await openLibrary(page, scale);
       await assertEnlarged(page, `CS50x library, ${scale.mechanism} 200 %`);
+    }
+  });
+
+  test('with Week 3 done, the picker lists every session, reachable by keyboard and at 320 px and 200 % text', async ({
+    page,
+  }) => {
+    await completeOnboarding(page, { programme: 'CS50x', theme: 'light' });
+    await seedProgress(
+      page,
+      progressRows(
+        [
+          'week-0-lecture',
+          'week-1-lecture',
+          'week-2-lecture',
+          'week-3-lecture',
+        ],
+        'completed',
+      ),
+    );
+    await gotoPicker(page);
+    await expect(page.getByRole('button', { name: /^Velg blant/ })).toHaveCount(
+      0,
+    );
+    expect(
+      await page.locator('.micro-session strong').allTextContents(),
+    ).toEqual(cs50Bank.sessions.map((session) => session.title));
+    await assertEnlarged(page, 'CS50x picker, every session');
+    await assertAccessible(page, 'CS50x picker, every session');
+
+    const route = page.getByRole('main');
+    const { problems, rows } = await tabThroughRows(
+      page,
+      cs50Bank.sessions.length,
+    );
+
+    expect(rows).toEqual(cs50Bank.sessions.map((session) => session.title));
+    expect(problems).toEqual([]);
+    await waitOutGuard(page);
+    await page.keyboard.press('Enter');
+    const last = cs50Bank.sessions.at(-1)!;
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      last.cards[0]!.title,
+    );
+    expect(await route.evaluate((el) => el.scrollTop)).toBe(0);
+    await assertFits(page, `${last.title}: first card from the picker`);
+
+    await page.setViewportSize({ height: 568, width: 320 });
+    await gotoPicker(page);
+    await assertEnlarged(page, 'CS50x picker, every session, 320 x 568');
+    await page.setViewportSize(HARD);
+    for (const scale of [
+      { mechanism: 'root', percent: 200 },
+      { mechanism: 'text', percent: 200 },
+    ] as const) {
+      await gotoPicker(page, scale);
+      await assertEnlarged(
+        page,
+        `CS50x picker, every session, ${scale.mechanism} 200 %`,
+      );
+    }
+  });
+
+  // No shipped bank is this large: the stylesheet is held to a list of 24
+  // rows by repeating the picker's real rows in the page (they are copies, so
+  // they are tabbed through, not opened; opening is covered above).
+  test('a list four times this size stays one scroll context, every row reachable by keyboard', async ({
+    page,
+  }) => {
+    await completeOnboarding(page, { programme: 'CS50x', theme: 'dark' });
+    await seedProgress(
+      page,
+      progressRows(
+        [
+          'week-0-lecture',
+          'week-1-lecture',
+          'week-2-lecture',
+          'week-3-lecture',
+        ],
+        'completed',
+      ),
+    );
+    for (const viewport of [HARD, { height: 568, width: 320 }]) {
+      await page.setViewportSize(viewport);
+      for (const scale of [
+        undefined,
+        { mechanism: 'text', percent: 200 },
+      ] as const) {
+        await gotoPicker(page, scale);
+        await page.evaluate(`(() => {
+          const list = document.querySelector('.micro-card ul.micro-sessions');
+          const rows = [...list.children];
+          for (let copy = 1; copy < 4; copy += 1) {
+            for (const row of rows) {
+              const clone = row.cloneNode(true);
+              const title = clone.querySelector('strong');
+              title.textContent = title.textContent + ' (' + (copy + 1) + ')';
+              list.appendChild(clone);
+            }
+          }
+        })()`);
+        const count = cs50Bank.sessions.length * 4;
+        const label = `24 rows at ${viewport.width} x ${viewport.height}${scale === undefined ? '' : ', text 200 %'}`;
+
+        await expect(page.getByRole('listitem')).toHaveCount(count);
+        await assertEnlarged(page, label);
+        const { problems, rows } = await tabThroughRows(page, count);
+
+        expect(rows, label).toHaveLength(count);
+        expect(problems, label).toEqual([]);
+      }
     }
   });
 

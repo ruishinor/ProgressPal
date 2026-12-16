@@ -333,7 +333,7 @@ describe('CS50x Weeks 2 and 3', () => {
     ).toHaveTextContent(ownTakeaway);
   });
 
-  it('opens every CS50x session once Week 3 is reached, in the «Øv igjen» library', async () => {
+  it('lists every CS50x session on the picker once Week 3 is done: no primer, so no library step', async () => {
     const user = userEvent.setup();
     const titles = [
       'Sequence and loops',
@@ -355,27 +355,16 @@ describe('CS50x Weeks 2 and 3', () => {
         'completed',
       ),
     );
-    await renderAppAtRoute('/rpg/micro');
+    // A library address has nothing to show without a primer: the picker.
+    await renderAppAtRoute('/rpg/micro?liste=ov-igjen');
     await picker();
-    // More sessions than the picker has rows: one row names them all.
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    const library = screen.getByRole('button', {
-      name: new RegExp(`^Velg blant ${titles.length} økter`),
-    });
-
-    for (const title of titles) {
-      expect(library).toHaveTextContent(title);
-    }
-    await user.click(library);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Øv igjen',
-    );
-    expect(screen.getAllByRole('listitem')).toHaveLength(titles.length);
-    for (const title of titles) {
-      expect(
-        screen.getByRole('button', { name: new RegExp(`^${title}`) }),
-      ).toBeInTheDocument();
-    }
+    expect(router.state.location.search).toBe('');
+    expect(screen.queryByText(/Velg blant/)).toBeNull();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((row) => row.querySelector('strong')?.textContent),
+    ).toEqual(titles);
     expect(screen.queryByText('Følg variablene')).toBeNull();
     advanceGuardWindow();
     await user.click(

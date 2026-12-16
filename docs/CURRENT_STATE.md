@@ -1,6 +1,6 @@
 # ProgressPal current state
 
-**CS50x Mikroøkt Weeks 2–3 — PR candidate, revised 2026-12-15.** Branch
+**CS50x Mikroøkt Weeks 2–3 — PR candidate, revised 2026-12-16.** Branch
 `charlie/eloquent-bell-88ot2y` from master `0e8ab4c`. Original practice for
 selected topics of Week 2 and Week 3, not full coverage of either week:
 Arrays (size in a declaration versus an index elsewhere, out-of-bounds
@@ -15,24 +15,30 @@ cards it does not have. CS50x now has six «Øv igjen» sessions, four primers
 and 26 unique cards. Week 0–1 card IDs and answer IDs are unchanged; the
 Week 1 card `cs50-c-condition-check` has a shorter title so it fits.
 
-The picker keeps its four rows and its no-scroll contract. When more
-sessions are open, «Øv igjen» is one row that names them and opens a library
-screen of its own; the library may scroll and is held to the larger-text
-contract instead (one scroll context, nothing clipped or covered, every row
-reachable in order by keyboard, at 320 px and with 200 % text). The domain
-validator no longer caps a bank at four sessions. Card prose marks code with
+Without a primer the picker lists every open session, so one tap starts
+any of them (CS50x after Week 3). Beside a primer it keeps four rows and its
+no-scroll contract: when more sessions are open, «Øv igjen» is one row of
+fixed size (the count, the first two titles, how many more) that opens a
+library screen of its own. A list of more than four rows may scroll and is
+held to the larger-text contract instead (one scroll context, nothing
+clipped or covered, every row reachable in order by keyboard, at 320 px and
+with 200 % text); the E2E spec also holds the stylesheet to 24 rows. The
+domain validator no longer caps a bank at four sessions. Card prose marks code with
 backticks, rendered as `<code>`; the validator requires them to pair in
 prose and rejects them in titles, labels and tokens. CS50x card content
 carries `lang="en"`; the Mikroøkt shell now declares `lang="nb"` itself,
 because the document root is English.
 
-Budgets, measured separately on this build: JavaScript gzip 503,788 B of
-505,000 B (master 499,315 B; +4,473 B, of which the CS50x bank source
-accounts for most: it ships inside a JavaScript chunk, not as packaged
-curriculum); CSS gzip 22,840 B (warning level 25,000 B); packaged curriculum
-279,272 B of 285,000 B and the Python runtime unchanged. No ceiling moves.
-With 1,212 B of JavaScript headroom left, CS50x Week 4 onwards needs either
-a packaged-content path for microlearning banks or an owner budget decision.
+The CS50x bank is now packaged content, like lesson content: authored in
+`microlearning.ts`, written by `scripts/microlearning-content.mjs` as a
+hash-named asset under `content/microlearning/`, listed for offline use, and
+checked against its SHA-256 when read; an unreadable or changed asset opens
+nothing. The availability answer carries the bank it was worked out from.
+Budgets, measured on this build: JavaScript gzip 499,363 B of 505,000 B
+(was 503,788 B); packaged curriculum 284,729 B of 285,000 B (was 279,272 B);
+CSS gzip 22,840 B; the Python runtime unchanged. No ceiling moves. More
+CS50x practice now needs an owner decision on the curriculum budget, not on
+the JavaScript budget.
 
 Validated locally with the substituted Chromium build: unit and integration
 suites for the changed areas, and `e2e/microlearning.spec.ts` (every CS50x

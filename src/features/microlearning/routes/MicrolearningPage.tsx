@@ -14,10 +14,10 @@ import {
 } from '@/features/microlearning/components/SessionPicker';
 import { SessionRunner } from '@/features/microlearning/components/SessionRunner';
 import { RpgButton } from '@/features/rpg/components/RpgButton';
-import type { MicrolearningBank } from '@/lib/domain';
 import { rpgRoutePath } from '@/lib/routing/rpgRoutePaths';
 
 import {
+  findOpenPrimer,
   listOpenMicroSessions,
   listsRepeatApart,
   type MicroAvailability,
@@ -62,22 +62,21 @@ function Notice({
  * short primer for what comes next in the Campaign, and «Repeter», retrieval
  * of the topics the learner has already worked on. The programme owns its
  * sessions and the app layer decides which are open from the Campaign's own
- * position; this page only receives the answer. A programme that ships no
- * bank gets a short notice and a way back, never another programme's cards,
- * and a failed read of the learner's progress fails closed. The page does not
+ * position; this page only receives the answer, with the bank it comes from.
+ * A programme that ships no bank (`none`) gets a short notice and a way back,
+ * never another programme's cards, and a failed read of the learner's
+ * progress or of a packaged bank fails closed. The page does not
  * hold its place itself: the app layer keeps `step` in the address, so the
  * browser's Back and Forward move between screens; a step for a session that
  * is not open shows the picker.
  */
 export function MicrolearningPage({
   availability,
-  bank,
   contentLanguage,
   onStep,
   step,
 }: {
   availability: MicroAvailability;
-  bank: MicrolearningBank | undefined;
   /** The programme's content language (`en`, `nb`); the shell is Norwegian. */
   contentLanguage?: string;
   onStep: (step: MicroStep) => void;
@@ -85,7 +84,7 @@ export function MicrolearningPage({
 }) {
   const outer = useActionGuard();
 
-  if (bank === undefined) {
+  if (availability.status === 'none') {
     return (
       <Notice
         backLabel="Back to the Campaign"
@@ -122,15 +121,14 @@ export function MicrolearningPage({
     );
   }
 
-  const primer = bank.primers?.find(
-    (entry) => entry.id === availability.primerId,
-  );
+  const { bank } = availability;
+  const primer = findOpenPrimer(availability);
   const repeat = availability.repeatSessions;
-  const apart = listsRepeatApart(bank, availability);
+  const apart = listsRepeatApart(availability);
   const session =
     step === null || !('sessionId' in step)
       ? undefined
-      : listOpenMicroSessions(bank, availability).find(
+      : listOpenMicroSessions(availability).find(
           (entry) => entry.id === step.sessionId,
         );
   const pick = (sessionId: string) => onStep({ sessionId, index: 0 });

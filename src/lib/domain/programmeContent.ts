@@ -8,6 +8,7 @@
 
 import type { LessonContentProvider } from '@/lib/domain/lessonContent';
 import type { MicrolearningBank } from '@/lib/domain/microlearning';
+import type { MicrolearningPackage } from '@/lib/domain/microlearningPackage';
 
 export type ExternalResourceLink = {
   readonly label: string;
@@ -134,4 +135,12 @@ export type ProgrammeContent = {
    * programme that ships none; discovery can remain visible without sessions.
    */
   readonly microlearning?: MicrolearningBank;
+  /**
+   * The same bank packaged as a content asset and read when it is needed
+   * (`createMicrolearningPackage`), so it does not count against the
+   * JavaScript budget. A programme ships its bank one way or the other, and a
+   * packaged bank carries no tracks (Home and the track routes read tracks
+   * without waiting).
+   */
+  readonly microlearningPackage?: MicrolearningPackage;
 };

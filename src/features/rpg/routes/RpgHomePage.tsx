@@ -61,7 +61,9 @@ function hasLocalActivity(summary: RpgHubSummary) {
  * The discovery link stays available even if no session is currently open.
  */
 function useMicroOffer(scope: ProgrammeScope, summary: RpgHubSummary | null) {
-  const hasBank = scope.content.microlearning !== undefined;
+  const hasBank =
+    scope.content.microlearning !== undefined ||
+    scope.content.microlearningPackage !== undefined;
   const [read, setRead] = useState<{
     availability: RpgMicroAvailability;
     summary: RpgHubSummary;
@@ -107,7 +109,9 @@ export function RpgHomePage() {
   const { hubState: state, refreshHub } =
     useOutletContext<RpgShellOutletContext>();
   const microOffer = useMicroOffer(scope, state.summary);
-  const coverageNote = scope.content.microlearning?.coverageNote;
+  const coverageNote =
+    scope.content.microlearning?.coverageNote ??
+    scope.content.microlearningPackage?.coverageNote;
   const tracks =
     scope.learningTracks ?? scope.content.microlearning?.tracks ?? [];
 
@@ -290,7 +294,8 @@ export function RpgHomePage() {
                   Mikroøkt
                 </RpgButton>
                 <RpgInfoNote label="Om Mikroøkt" size="md">
-                  {scope.content.microlearning === undefined
+                  {scope.content.microlearning === undefined &&
+                  scope.content.microlearningPackage === undefined
                     ? 'Dette programmet har ikke egne mikroøkter ennå.'
                     : microOffer?.status === 'failed'
                       ? 'Vi kunne ikke lese tilgjengelige mikroøkter akkurat nå.'

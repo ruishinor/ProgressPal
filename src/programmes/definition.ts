@@ -15,6 +15,7 @@ import {
   type ItemGuide,
   type LessonContentProvider,
   type MicrolearningBank,
+  type MicrolearningPackage,
   type ProgrammeContent,
   type ProgrammeCopy,
   type ProgrammeExternalResources,
@@ -196,6 +197,17 @@ const definitionSchema = z
               value !== null &&
               Array.isArray((value as MicrolearningBank).sessions),
             { message: 'must be a microlearning bank' },
+          )
+          .optional(),
+        // A packaged bank is checked by its own unit test, against this
+        // programme's catalogue, and at run time against its digest.
+        microlearningPackage: z
+          .custom<MicrolearningPackage>(
+            (value) =>
+              typeof value === 'object' &&
+              value !== null &&
+              typeof (value as MicrolearningPackage).load === 'function',
+            { message: 'must be a packaged microlearning bank' },
           )
           .optional(),
       })
@@ -395,6 +407,15 @@ export function validateProgrammeDefinition(
   }
 
   issues.push(...findLessonProviderIssues(definition));
+
+  if (
+    content.microlearning !== undefined &&
+    content.microlearningPackage !== undefined
+  ) {
+    issues.push(
+      'a programme ships its microlearning bank inline or packaged, not both',
+    );
+  }
 
   if (content.microlearning !== undefined) {
     const bank = content.microlearning;
