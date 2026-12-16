@@ -4,11 +4,11 @@
   "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "cb8c07d9ee560da49d7f1cc5b2489c76adae81b5",
+    "payloadTree": "64b532996595fad6269475b7bf54c7d894c8feb1",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
-    "summary": "Implementer review of candidate 863f123 (6a0cdf5 and a semver lockfile update, on fc7fef1, from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): corrected CS50x Week 2 and Week 3 practice (arrays and strings, binary search, running time, sorting; six sessions, four primers, 26 unique cards), takeaways, a scalable «Øv igjen» library, code marks and content language in Mikroøkt, the earlier Week 1 title fix and dependency remediation, tests and documentation.",
+    "summary": "Implementer review of the candidate on fc7fef1 (from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): 6a0cdf5 and 863f123 as reviewed before (corrected CS50x Week 2 and Week 3 practice, takeaways, a scalable «Øv igjen» library, code marks and content language, the Week 1 title fix, dependency remediation), and one corrective revision: without a primer the picker lists every open session; beside a primer the «Øv igjen» row has a fixed size instead of naming every session; the CS50x bank ships as a packaged, digest-checked content asset instead of JavaScript; tests and documentation.",
     "evidence": [
       "All 23 changed files reviewed against the diff from fc7fef1. No persistence, schema, availability rule or Campaign change. Week 0–1 card IDs and answer IDs on master are unchanged (compared programmatically).",
       "Content reviewed card by card in learner order, then answer keys, distractors, hints, feedback and done states; every trace and count re-derived by hand (array values, binary search rounds, selection sort passes, merge steps, log2 8 = 3, log2 1,000,000 ≈ 20).",
@@ -16,6 +16,11 @@
       "Managed E2E on Chromium (Playwright 1.60 driving a newer pre-installed Chromium build, not the pinned download): e2e/microlearning.spec.ts 57 tests passed, including every CS50x card in every retry state at 360 x 560 with axe in both themes, the library at 360 x 560, 320 x 568 and 200 % root and text scale, keyboard order and focus in the library, and the takeaway check on every done card.",
       "Bundle budget measured separately: JavaScript gzip 503,788 B of 505,000 B (master 499,315 B), CSS gzip 22,840 B, packaged curriculum 279,272 B and runtime 6,398,912 B unchanged; no violations, no ceiling changed.",
       "Hosted Release validation run 49677768160 on 17e1246 failed only the Unit stage's npm audit: GHSA-rfgr-cjwv-66j6 (moderate, semver ReDoS), published after the previous green run and present on master. Fixed by semver 6.3.2 and 7.8.6 within existing ranges; after npm ci: npm audit 0 vulnerabilities, full lint, typecheck and 165 release-script tests passed.",
+      "Corrective revision reviewed against its diff: availability, page, route, Home, read model, programme definition, the packaging script and its asset, offline list, tests and documents. The availability answer now carries the bank it was worked out from; Home and the picker still share loadRpgMicroAvailability, and the boundary tests pass unchanged.",
+      "Packaged bank: the asset is JSON.stringify of the authored bank, byte for byte; its SHA-256 is bundled; the loader refuses another text and an unreadable asset (unit tests), and the CS50x route and E2E tests read it through the real same-origin reader. tests/programmes/microlearningPackage.test.ts fails when the asset, descriptor or offline entry is stale.",
+      "Local after the revision: full Vitest 232 files / 3,808 tests passed; lint, format check, typecheck and circular check passed.",
+      "Managed E2E on the substituted Chromium build: e2e/microlearning.spec.ts 59 tests passed, including the CS50x picker listing all six sessions with keyboard order, focus visibility, 320 x 568 and 200 % root and text scale, and a 24-row list (the real rows repeated in the page) held to the same contract.",
+      "Bundle budget after the revision: JavaScript gzip 499,363 B of 505,000 B (was 503,788 B), packaged curriculum 284,729 B of 285,000 B (was 279,272 B), CSS 22,840 B, runtime unchanged; no violations, no ceiling changed.",
       "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
     ]
   },
@@ -58,16 +63,16 @@
     {
       "id": "CS50-W23-09",
       "severity": "P2",
-      "description": "The «Øv igjen» library now scrolls at normal text size when more rows are open than fit, where the list screen previously had to fit.",
-      "resolution": "Intended (scalable session selection); cards and the picker keep the no-scroll contract, and the library is held to the larger-text reachability contract at 360 x 560, 320 x 568 and 200 % scale with keyboard and axe checks.",
+      "description": "Lists of sessions now scroll at normal text size when more rows are open than fit: the «Øv igjen» library, and the picker when it has no primer.",
+      "resolution": "Intended (scalable session selection); cards, and the picker beside a primer, keep the no-scroll contract; a longer list is held to the larger-text reachability contract at 360 x 560, 320 x 568 and 200 % scale, with keyboard order and focus checked, and at 24 rows.",
       "status": "accepted-risk"
     },
     {
       "id": "CS50-W23-02",
       "severity": "P2",
-      "description": "JavaScript headroom is 1,212 B: the CS50x bank ships inside a JavaScript chunk, so further weeks would exceed the 505,000 B ceiling.",
-      "resolution": "No ceiling moved. Recorded in docs/CURRENT_STATE.md: Week 4 onwards needs a packaged-content path for banks or an owner budget decision.",
-      "status": "accepted-risk"
+      "description": "JavaScript headroom was 1,212 B: the CS50x bank shipped inside a JavaScript chunk, so further weeks would exceed the 505,000 B ceiling.",
+      "resolution": "The bank is now a packaged content asset, as lesson content is; JavaScript gzip is 499,363 B (5,637 B headroom). No ceiling moved.",
+      "status": "resolved"
     },
     {
       "id": "CS50-W23-10",
@@ -96,10 +101,45 @@
       "description": "A moderate semver advisory published between hosted runs fails the gate's audit on every candidate, master included; the same failure family as the three advisories cleared earlier in this candidate.",
       "resolution": "Lockfile-only update of the two semver copies (dev tooling) within their parents' ranges; no override, package.json unchanged, audit clean.",
       "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-12",
+      "severity": "P2",
+      "description": "The «Øv igjen» library row concatenated every session title, so it grew with the bank on a screen that must not scroll.",
+      "resolution": "The row has a fixed size: the count, the first two titles (each in the content language) and how many more. Unit tests with a 24-session synthetic bank and the CS50x E2E check it.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-13",
+      "severity": "P2",
+      "description": "Without a primer the picker held a single library row, so every session took an extra step and screen.",
+      "resolution": "Without a primer the picker lists every open session; the library screen exists only beside a primer. A library address without a primer returns to the picker (route test).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-14",
+      "severity": "P2",
+      "description": "Packaged curriculum headroom is 271 B after the bank moved, so the next CS50x practice exceeds the 285,000 B curriculum ceiling.",
+      "resolution": "No ceiling moved. Recorded in docs/CURRENT_STATE.md: more CS50x practice needs an owner decision on the curriculum budget, where content belongs.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-15",
+      "severity": "P2",
+      "description": "The CS50x bank is now a separate request instead of part of a JavaScript chunk. No offline E2E covers the packaged bank.",
+      "resolution": "It is in the offline list, and the service worker caches every listed file at install as it caches the boot JavaScript, so offline use after install is unchanged; a read that fails anyway fails closed (failed notice, nothing opens). Offline behaviour is not claimed beyond that mechanism.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-16",
+      "severity": "P2",
+      "description": "The 24-row browser check repeats the real rows in the page; the copies are tabbed through, not opened.",
+      "resolution": "Opening is covered by the real rows (unit tests open the 24th synthetic session; E2E opens the last CS50x session by keyboard). Stated in the test.",
+      "status": "accepted-risk"
     }
   ],
   "retrospective": {
     "decision": "proceed",
-    "summary": "No open P0/P1 findings. Proceed to hosted certification. Merging to master is a production release and needs an explicit owner instruction."
+    "summary": "No open P0/P1 findings. Proceed to hosted certification of the corrected head. Merging to master is a production release and needs an explicit owner instruction."
   }
 }
