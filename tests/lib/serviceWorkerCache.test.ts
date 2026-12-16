@@ -291,6 +291,8 @@ describe('service worker boot-set updates', () => {
     'cross-origin redirect',
     'asset quota',
     'shell quota',
+    'content asset network',
+    'content asset served as HTML',
   ])(
     'retains the previous offline shell on %s while returning the fresh online response',
     async (failure) => {
@@ -331,6 +333,12 @@ describe('service worker boot-set updates', () => {
           });
           return response;
         });
+      if (failure === 'content asset network')
+        worker.network.delete(contentAsset);
+      if (failure === 'content asset served as HTML')
+        worker.network.set(contentAsset, async () =>
+          htmlResponse(shell('candidate')),
+        );
       if (failure.endsWith('quota')) {
         const originalPut = worker.cache.put.getMockImplementation()!;
         worker.cache.put.mockImplementation(async (input, response) => {
@@ -477,6 +485,56 @@ describe('service worker boot-set updates', () => {
 
 describe('packaged content and runtime assets (Epic E owner decision 2026-10-03)', () => {
   const runtimeFile = '/runtime/pyodide-314.0.7/pyodide.asm.wasm';
+
+  it('keeps generation A whole offline when B cannot cache a new content asset, and completes B once it can', async () => {
+    const worker = createWorker();
+    const newAsset = '/content/microlearning/cs50x-2026.0123456789abcdef.json';
+    worker.prime('old');
+    worker.stored.set(contentAsset, jsonResponse({ content: 'old' }));
+    worker.stored.set(
+      '/content/offline.json',
+      jsonResponse({ assets: [contentAsset] }),
+    );
+    const serveCandidate = () => {
+      worker.serve('candidate');
+      worker.network.set('/content/offline.json', async () =>
+        jsonResponse({ assets: [contentAsset, newAsset] }),
+      );
+      worker.network.set(newAsset, async () => jsonResponse({ bank: 'new' }));
+    };
+    serveCandidate();
+    worker.network.delete(newAsset);
+
+    expect(await (await worker.request('/rpg')).text()).toBe(
+      shell('candidate'),
+    );
+    expect(await worker.stored.get('/index.html')!.clone().text()).toBe(
+      shell('old'),
+    );
+    expect(
+      await worker.stored.get('/content/offline.json')!.clone().json(),
+    ).toEqual({ assets: [contentAsset] });
+    expect(worker.stored.has(newAsset)).toBe(false);
+
+    worker.network.clear();
+    expect(await (await worker.request('/rpg')).text()).toBe(shell('old'));
+    expect(
+      await (await worker.request('/assets/app-old.js', 'cors')).text(),
+    ).toBe('/* old script */');
+
+    serveCandidate();
+    await worker.request('/rpg');
+    worker.network.clear();
+    expect(await (await worker.request('/rpg')).text()).toBe(
+      shell('candidate'),
+    );
+    expect(await (await worker.request(newAsset, 'cors')).json()).toEqual({
+      bank: 'new',
+    });
+    expect(
+      await worker.stored.get('/content/offline.json')!.clone().json(),
+    ).toEqual({ assets: [contentAsset, newAsset] });
+  });
 
   it('caches every listed content asset at install, so content works offline after installation', async () => {
     const worker = createWorker();

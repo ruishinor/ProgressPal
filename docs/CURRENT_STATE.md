@@ -34,11 +34,22 @@ The CS50x bank is now packaged content, like lesson content: authored in
 hash-named asset under `content/microlearning/`, listed for offline use, and
 checked against its SHA-256 when read; an unreadable or changed asset opens
 nothing. The availability answer carries the bank it was worked out from.
-Budgets, measured on this build: JavaScript gzip 499,363 B of 505,000 B
-(was 503,788 B); packaged curriculum 284,729 B of 285,000 B (was 279,272 B);
-CSS gzip 22,840 B; the Python runtime unchanged. No ceiling moves. More
-CS50x practice now needs an owner decision on the curriculum budget, not on
-the JavaScript budget.
+Budgets, measured on this build: JavaScript gzip 499,453 B of 505,000 B
+(was 503,788 B; the service worker counts as JavaScript); packaged
+curriculum 284,729 B of 285,000 B (was 279,272 B); CSS gzip 22,840 B; the
+Python runtime unchanged. No ceiling moves. More CS50x practice now needs an
+owner decision on the curriculum budget, not on the JavaScript budget.
+
+On an online navigation the service worker now caches the new build's listed
+content before it stores that build's shell, as install already did. If an
+asset fails, the previous complete build stays the offline build until a
+later online visit completes the update. A two-build browser check found the
+old order: with the production build complete and only the new bank request
+failing, cold and warm offline opened the candidate's shell without its bank.
+With the corrected worker active, an interrupted update keeps the previous
+build whole offline. Installs still run the production worker during their
+first update to this candidate, so that one update can still open offline
+with Mikroøkt unavailable, until the next online visit.
 
 Validated locally with the substituted Chromium build: unit and integration
 suites for the changed areas, and `e2e/microlearning.spec.ts` (every CS50x
