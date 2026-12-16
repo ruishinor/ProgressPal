@@ -4,11 +4,11 @@
   "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
   "binding": {
     "kind": "payload-tree",
-    "payloadTree": "64b532996595fad6269475b7bf54c7d894c8feb1",
+    "payloadTree": "a5d1d77a08b6b0bd202a1a65060303cb4769b45d",
     "excludedPath": "docs/release-reviews"
   },
   "reviewScope": {
-    "summary": "Implementer review of the candidate on fc7fef1 (from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): 6a0cdf5 and 863f123 as reviewed before (corrected CS50x Week 2 and Week 3 practice, takeaways, a scalable «Øv igjen» library, code marks and content language, the Week 1 title fix, dependency remediation), and one corrective revision: without a primer the picker lists every open session; beside a primer the «Øv igjen» row has a fixed size instead of naming every session; the CS50x bank ships as a packaged, digest-checked content asset instead of JavaScript; tests and documentation.",
+    "summary": "Implementer review of the candidate on fc7fef1 (from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): 6a0cdf5 and 863f123 as reviewed before (corrected CS50x Week 2 and Week 3 practice, takeaways, a scalable «Øv igjen» library, code marks and content language, the Week 1 title fix, dependency remediation), and one corrective revision: without a primer the picker lists every open session; beside a primer the «Øv igjen» row has a fixed size instead of naming every session; the CS50x bank ships as a packaged, digest-checked content asset instead of JavaScript; tests and documentation. Closeout revision 4f15afd: the service worker caches a new build’s packaged content before it stores that build’s shell on an online navigation.",
     "evidence": [
       "All 23 changed files reviewed against the diff from fc7fef1. No persistence, schema, availability rule or Campaign change. Week 0–1 card IDs and answer IDs on master are unchanged (compared programmatically).",
       "Content reviewed card by card in learner order, then answer keys, distractors, hints, feedback and done states; every trace and count re-derived by hand (array values, binary search rounds, selection sort passes, merge steps, log2 8 = 3, log2 1,000,000 ≈ 20).",
@@ -21,7 +21,11 @@
       "Local after the revision: full Vitest 232 files / 3,808 tests passed; lint, format check, typecheck and circular check passed.",
       "Managed E2E on the substituted Chromium build: e2e/microlearning.spec.ts 59 tests passed, including the CS50x picker listing all six sessions with keyboard order, focus visibility, 320 x 568 and 200 % root and text scale, and a 24-row list (the real rows repeated in the page) held to the same contract.",
       "Bundle budget after the revision: JavaScript gzip 499,363 B of 505,000 B (was 503,788 B), packaged curriculum 284,729 B of 285,000 B (was 279,272 B), CSS 22,840 B, runtime unchanged; no violations, no ceiling changed.",
-      "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate."
+      "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate.",
+      "Closeout revision reviewed against its diff: public/sw.js (the navigation refresh caches the listed content before the shell write, so a failure skips the write; the runtime list stays best effort), tests/lib/serviceWorkerCache.test.ts and docs/CURRENT_STATE.md. Install, activation, cache version, cache keys and IndexedDB are untouched.",
+      "Regression tests: two content failures join the family that keeps the previous offline shell, and one test takes generation A through an interrupted B, offline, and a completed B. All three fail on the previous worker and pass now; the two service-worker suites pass (33 tests).",
+      "Two-build browser qualification, local only and not committed (substituted Chromium build, persistent profiles, true cold restarts; one origin serves the master build as A or this candidate as B; the bank request can be failed; while offline the server refuses every connection, because the page’s offline emulation does not cover the worker’s own fetches). Normal install of B: cold and warm offline list all six CS50x sessions and open one. A then a successful B: complete B offline, and the cached bank’s SHA-256 matches its name. A third build C (this candidate plus one new listed bank asset) with the corrected worker active: an interrupted C keeps B as the offline build in cold and warm offline with all six sessions; the next online visit completes C.",
+      "Offline E2E project (managed run on this build): 10 passed. Lint, format check and typecheck pass on the change. Budgets: JavaScript gzip 499,453 B of 505,000 B (the worker counts as JavaScript); curriculum 284,729 B unchanged; no violations."
     ]
   },
   "adversarialFindings": [
@@ -126,8 +130,8 @@
     {
       "id": "CS50-W23-15",
       "severity": "P2",
-      "description": "The CS50x bank is now a separate request instead of part of a JavaScript chunk. No offline E2E covers the packaged bank.",
-      "resolution": "It is in the offline list, and the service worker caches every listed file at install as it caches the boot JavaScript, so offline use after install is unchanged; a read that fails anyway fails closed (failed notice, nothing opens). Offline behaviour is not claimed beyond that mechanism.",
+      "description": "The CS50x bank is now a separate request instead of part of a JavaScript chunk; its offline use depends on the service worker caching listed content.",
+      "resolution": "Qualified in a real browser for install, a successful update and an interrupted update (CS50-W23-17, CS50-W23-18). The two-build check is a local procedure and is not committed; the committed regression coverage is the service-worker unit harness and the existing offline project.",
       "status": "accepted-risk"
     },
     {
@@ -136,10 +140,24 @@
       "description": "The 24-row browser check repeats the real rows in the page; the copies are tabbed through, not opened.",
       "resolution": "Opening is covered by the real rows (unit tests open the 24th synthetic session; E2E opens the last CS50x session by keyboard). Stated in the test.",
       "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-17",
+      "severity": "P1",
+      "description": "An online navigation stored the new shell before it refreshed the packaged content, best effort. Observed: with the master build complete and only the candidate’s bank request failing, cold and warm offline opened the candidate’s shell without its bank («Mikroøkter er ikke tilgjengelige»), where master had listed its sessions offline.",
+      "resolution": "The navigation refresh caches the listed content first and writes the shell only after it succeeds, as install does. Unit regression tests, and the browser check with the corrected worker active, show the previous build kept whole offline and the update completed at the next online visit.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-18",
+      "severity": "P2",
+      "description": "Installs run the production worker for their first update to this candidate, so that update still follows the old order. Observed: if exactly the bank request fails and the learner then goes offline, this candidate opens offline with Mikroøkt unavailable, and the notice names reading progress as the cause. Everything else works, no learner data is touched, and the next online visit completes the update (observed).",
+      "resolution": "The candidate cannot change a worker that is already running. Accepted as a one-time, self-healing exposure; the owner can instead release the worker correction alone first, so more installs run the corrected worker before the bank appears. Recorded for the owner’s release decision.",
+      "status": "accepted-risk"
     }
   ],
   "retrospective": {
     "decision": "proceed",
-    "summary": "No open P0/P1 findings. Proceed to hosted certification of the corrected head. Merging to master is a production release and needs an explicit owner instruction."
+    "summary": "No open P0/P1 findings. The closeout revision corrects the order of the offline update; one transition-only exposure (CS50-W23-18) is for the owner’s release decision. Proceed to hosted certification of the corrected head. Merging to master is a production release and needs an explicit owner instruction."
   }
 }
