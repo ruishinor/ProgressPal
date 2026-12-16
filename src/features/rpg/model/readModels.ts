@@ -49,6 +49,7 @@ import {
   type CourseUnit,
   type LevelCurve,
   type MicroSession,
+  type MicrolearningBank,
   type ProgrammeScope,
   type ProgressEntry,
 } from '@/lib/domain';
@@ -1184,6 +1185,11 @@ export type RpgMicroAvailability =
   | { status: 'failed' }
   | {
       status: 'ready';
+      /**
+       * The bank this answer was worked out from, so the picker shows exactly
+       * what was decided, whether the programme bundles it or packages it.
+       */
+      bank: MicrolearningBank;
       primerId: string | null;
       /**
        * The «Repeter» sessions as they may be opened now: each holds only the
@@ -1197,22 +1203,26 @@ export type RpgMicroAvailability =
  * that repeat worked-on topics, each narrowed to those topics. The single
  * answer behind both the `/rpg/micro` picker and the Home entry, so Home can
  * never advertise a session the picker would not list. A read; it writes nothing. A programme without a
- * bank, an unreadable content index or an unreadable Campaign is `failed`,
- * never a guess, and never throws.
+ * bank, a packaged bank that cannot be read or is not the recorded one, an
+ * unreadable content index or an unreadable Campaign is `failed`, never a
+ * guess, and never throws.
  */
 export async function loadRpgMicroAvailability(
   scope: ProgrammeScope,
   options: RpgReadModelOptions = {},
   campaignPosition?: CampaignPosition,
 ): Promise<RpgMicroAvailability> {
-  const bank = scope.content.microlearning;
   const provider = scope.content.lessons;
 
-  if (bank === undefined) {
-    return { status: 'failed' };
-  }
-
   try {
+    const bank =
+      scope.content.microlearning ??
+      (await scope.content.microlearningPackage?.load());
+
+    if (bank === undefined || bank === null) {
+      return { status: 'failed' };
+    }
+
     if (provider === undefined) {
       const position =
         campaignPosition ?? (await loadRpgCampaignPosition(scope, options));
@@ -1226,6 +1236,7 @@ export async function loadRpgMicroAvailability(
       );
       return {
         status: 'ready',
+        bank,
         primerId: selectPrimer(bank, position)?.id ?? null,
         repeatSessions: listReinforcementSessionsForItems(
           bank,
@@ -1246,6 +1257,7 @@ export async function loadRpgMicroAvailability(
 
     return {
       status: 'ready',
+      bank,
       primerId: selectPrimer(bank, position)?.id ?? null,
       repeatSessions: listReinforcementSessions(bank, index.value, position),
     };

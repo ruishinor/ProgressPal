@@ -1,3 +1,8 @@
+import { loadSameOriginText } from '@/lib/assets';
+import {
+  createMicrolearningPackage,
+  type MicrolearningPackageDescriptor,
+} from '@/lib/domain';
 import { bundledCourseSeed } from '@/seed';
 
 import {
@@ -12,7 +17,7 @@ import {
   cs50XpPolicy,
 } from './policy';
 import { cs50StudyGuides } from './studyGuides';
-import { cs50Microlearning } from './microlearning';
+import microlearningDescriptor from './microlearningPackage.json';
 import { cs50Terminology } from './terminology';
 
 /**
@@ -40,6 +45,12 @@ export const cs50x2026Definition: ProgrammeDefinition =
       externalResources: cs50ExternalResources,
       studyGuides: cs50StudyGuides,
       terminology: cs50Terminology,
-      microlearning: cs50Microlearning,
+      // Authored in ./microlearning.ts, shipped as a packaged content asset
+      // (scripts/microlearning-content.mjs), so the bank grows outside the
+      // JavaScript budget.
+      microlearningPackage: createMicrolearningPackage({
+        descriptor: microlearningDescriptor as MicrolearningPackageDescriptor,
+        loadText: loadSameOriginText,
+      }),
     },
   });

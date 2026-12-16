@@ -13,6 +13,7 @@ import {
   type MicroSession,
 } from '@/lib/domain';
 import { cs50x2026Definition } from '@/programmes/cs50x-2026';
+import { cs50Microlearning } from '@/programmes/cs50x-2026/microlearning';
 import { validateProgrammeDefinition } from '@/programmes/definition';
 import { programvareutviklingDefinition } from '@/programmes/programvareutvikling';
 import { programvareutviklingMicrolearning as bank } from '@/programmes/programvareutvikling/microlearning';
@@ -583,11 +584,21 @@ describe('availability against the real Campaign order', () => {
 
 describe('programme isolation', () => {
   it('ships native CS50x practice with catalogue-local citations', () => {
-    const native = cs50x2026Definition.content.microlearning!;
-    expect(native).toBeDefined();
+    // Packaged (tests/programmes/microlearningPackage.test.ts); the authored
+    // bank is checked here as an inline bank would be.
+    const native = cs50Microlearning;
+    expect(cs50x2026Definition.content.microlearningPackage).toBeDefined();
+    expect(cs50x2026Definition.content.microlearning).toBeUndefined();
     expect(native).not.toBe(bank);
     expect(() =>
-      validateProgrammeDefinition(cs50x2026Definition),
+      validateProgrammeDefinition({
+        ...cs50x2026Definition,
+        content: {
+          ...cs50x2026Definition.content,
+          microlearning: native,
+          microlearningPackage: undefined,
+        },
+      }),
     ).not.toThrow();
     const modules = cs50x2026Definition.catalogue.units;
     for (const session of [...native.sessions, ...(native.primers ?? [])]) {
@@ -608,7 +619,8 @@ describe('programme isolation', () => {
     expect(cs50.learningTracks).toContain(bank.tracks![0]);
     expect(p2.learningTracks).toContain(bank.tracks![0]);
     expect(git.learningTracks).toEqual([]);
-    expect(cs50.content.microlearning).not.toBe(p2.content.microlearning);
+    expect(cs50.content.microlearningPackage).toBeDefined();
+    expect(p2.content.microlearningPackage).toBeUndefined();
     expect(git.content.microlearning).toBeUndefined();
     expect(resolveProgrammeScope('cs50x')).toBe(cs50);
   });

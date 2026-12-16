@@ -1163,7 +1163,8 @@ export type ContentAssetProviderInput = {
   readonly sha256Hex?: (text: string) => Promise<string>;
 };
 
-async function webCryptoSha256Hex(textToHash: string): Promise<string> {
+/** SHA-256 of a text's UTF-8 bytes, as lowercase hex (Web Crypto). */
+export async function webCryptoSha256Hex(textToHash: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(textToHash),

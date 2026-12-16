@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "module": "cs50x-microlearning-weeks-2-3-20261215",
+  "reviewer": "Claude (implementer self-review in the implementation session, under the owner policy of 2026-11-27; not an independent human review)",
+  "binding": {
+    "kind": "payload-tree",
+    "payloadTree": "a5d1d77a08b6b0bd202a1a65060303cb4769b45d",
+    "excludedPath": "docs/release-reviews"
+  },
+  "reviewScope": {
+    "summary": "Implementer review of the candidate on fc7fef1 (from master 0e8ab4cd8915851fe59ca08ba894ef6c7eaad4a4): 6a0cdf5 and 863f123 as reviewed before (corrected CS50x Week 2 and Week 3 practice, takeaways, a scalable «Øv igjen» library, code marks and content language, the Week 1 title fix, dependency remediation), and one corrective revision: without a primer the picker lists every open session; beside a primer the «Øv igjen» row has a fixed size instead of naming every session; the CS50x bank ships as a packaged, digest-checked content asset instead of JavaScript; tests and documentation. Closeout revision 4f15afd: the service worker caches a new build’s packaged content before it stores that build’s shell on an online navigation.",
+    "evidence": [
+      "All 23 changed files reviewed against the diff from fc7fef1. No persistence, schema, availability rule or Campaign change. Week 0–1 card IDs and answer IDs on master are unchanged (compared programmatically).",
+      "Content reviewed card by card in learner order, then answer keys, distractors, hints, feedback and done states; every trace and count re-derived by hand (array values, binary search rounds, selection sort passes, merge steps, log2 8 = 3, log2 1,000,000 ≈ 20).",
+      "Local Node 24.22.3 / npm 11.19.1: full Vitest run 231 files / 3,797 tests passed; full lint, format check, typecheck and circular check passed.",
+      "Managed E2E on Chromium (Playwright 1.60 driving a newer pre-installed Chromium build, not the pinned download): e2e/microlearning.spec.ts 57 tests passed, including every CS50x card in every retry state at 360 x 560 with axe in both themes, the library at 360 x 560, 320 x 568 and 200 % root and text scale, keyboard order and focus in the library, and the takeaway check on every done card.",
+      "Bundle budget measured separately: JavaScript gzip 503,788 B of 505,000 B (master 499,315 B), CSS gzip 22,840 B, packaged curriculum 279,272 B and runtime 6,398,912 B unchanged; no violations, no ceiling changed.",
+      "Hosted Release validation run 49677768160 on 17e1246 failed only the Unit stage's npm audit: GHSA-rfgr-cjwv-66j6 (moderate, semver ReDoS), published after the previous green run and present on master. Fixed by semver 6.3.2 and 7.8.6 within existing ranges; after npm ci: npm audit 0 vulnerabilities, full lint, typecheck and 165 release-script tests passed.",
+      "Corrective revision reviewed against its diff: availability, page, route, Home, read model, programme definition, the packaging script and its asset, offline list, tests and documents. The availability answer now carries the bank it was worked out from; Home and the picker still share loadRpgMicroAvailability, and the boundary tests pass unchanged.",
+      "Packaged bank: the asset is JSON.stringify of the authored bank, byte for byte; its SHA-256 is bundled; the loader refuses another text and an unreadable asset (unit tests), and the CS50x route and E2E tests read it through the real same-origin reader. tests/programmes/microlearningPackage.test.ts fails when the asset, descriptor or offline entry is stale.",
+      "Local after the revision: full Vitest 232 files / 3,808 tests passed; lint, format check, typecheck and circular check passed.",
+      "Managed E2E on the substituted Chromium build: e2e/microlearning.spec.ts 59 tests passed, including the CS50x picker listing all six sessions with keyboard order, focus visibility, 320 x 568 and 200 % root and text scale, and a 24-row list (the real rows repeated in the page) held to the same contract.",
+      "Bundle budget after the revision: JavaScript gzip 499,363 B of 505,000 B (was 503,788 B), packaged curriculum 284,729 B of 285,000 B (was 279,272 B), CSS 22,840 B, runtime unchanged; no violations, no ceiling changed.",
+      "Full local release gate not run, per AGENTS.md; the hosted Release validation is the certificate.",
+      "Closeout revision reviewed against its diff: public/sw.js (the navigation refresh caches the listed content before the shell write, so a failure skips the write; the runtime list stays best effort), tests/lib/serviceWorkerCache.test.ts and docs/CURRENT_STATE.md. Install, activation, cache version, cache keys and IndexedDB are untouched.",
+      "Regression tests: two content failures join the family that keeps the previous offline shell, and one test takes generation A through an interrupted B, offline, and a completed B. All three fail on the previous worker and pass now; the two service-worker suites pass (33 tests).",
+      "Two-build browser qualification, local only and not committed (substituted Chromium build, persistent profiles, true cold restarts; one origin serves the master build as A or this candidate as B; the bank request can be failed; while offline the server refuses every connection, because the page’s offline emulation does not cover the worker’s own fetches). Normal install of B: cold and warm offline list all six CS50x sessions and open one. A then a successful B: complete B offline, and the cached bank’s SHA-256 matches its name. A third build C (this candidate plus one new listed bank asset) with the corrected worker active: an interrupted C keeps B as the offline build in cold and warm offline with all six sessions; the next online visit completes C.",
+      "Offline E2E project (managed run on this build): 10 passed. Lint, format check and typecheck pass on the change. Budgets: JavaScript gzip 499,453 B of 505,000 B (the worker counts as JavaScript); curriculum 284,729 B unchanged; no violations."
+    ]
+  },
+  "adversarialFindings": [
+    {
+      "id": "CS50-W23-01",
+      "severity": "P2",
+      "description": "The existing Week 1 card cs50-c-condition-check overflowed the 360 x 560 card contract by 10 px in production; CS50x cards had never been walked.",
+      "resolution": "Title shortened; the new every-card CS50x walk now guards all CS50x cards.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-05",
+      "severity": "P1",
+      "description": "Primers built by spreading their session inherited its full takeaway, so a two-card primer would end with a reminder of material it never taught.",
+      "resolution": "Each primer has its own takeaway; the bank validator now rejects a primer that reuses the takeaway of a session whose cards it lacks (domain test).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-06",
+      "severity": "P2",
+      "description": "The every-card walk found five new or rewritten Learn cards 4 to 97 px taller than the 360 x 560 card contract and one card whose feedback moved its action.",
+      "resolution": "Wording tightened without dropping the taught point; the overloaded running-time card was split into its own four-card session so each Learn card carries one idea. The walk passes in all three modes.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-07",
+      "severity": "P2",
+      "description": "A display: contents wrapper used to carry the content language has no box, which broke the question-to-choices geometry oracle and is fragile for assistive technology.",
+      "resolution": "Replaced by a real flex column that inherits the prompt's gap, rendered only when the content language differs from the shell's; Programme 2 markup is unchanged apart from lang on the shell.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-08",
+      "severity": "P2",
+      "description": "Two pinned tests asserted the old behaviour: no lang on the default Mikroøkt shell, and backticks shown literally in prose.",
+      "resolution": "Changed deliberately: the document root is English, so the Norwegian shell now declares lang=nb; code marks are the one mark read in prose, and the validator requires them to pair and keeps them out of titles, labels and tokens. Other markup still renders literally (existing assertions kept).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-09",
+      "severity": "P2",
+      "description": "Lists of sessions now scroll at normal text size when more rows are open than fit: the «Øv igjen» library, and the picker when it has no primer.",
+      "resolution": "Intended (scalable session selection); cards, and the picker beside a primer, keep the no-scroll contract; a longer list is held to the larger-text reachability contract at 360 x 560, 320 x 568 and 200 % scale, with keyboard order and focus checked, and at 24 rows.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-02",
+      "severity": "P2",
+      "description": "JavaScript headroom was 1,212 B: the CS50x bank shipped inside a JavaScript chunk, so further weeks would exceed the 505,000 B ceiling.",
+      "resolution": "The bank is now a packaged content asset, as lesson content is; JavaScript gzip is 499,363 B (5,637 B headroom). No ceiling moved.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-10",
+      "severity": "P2",
+      "description": "Local browser evidence used a substituted Chromium build only; no WebKit, Firefox, physical device or screen reader.",
+      "resolution": "The hosted gate runs the pinned build; device and assistive-technology qualification is not claimed.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-03",
+      "severity": "P2",
+      "description": "Implementer self-review is not independent review; editorial judgement on the English CS50x teaching copy is the implementer's.",
+      "resolution": "Provenance stated. Owner policy 2026-11-27 accepts a scoped implementer review; the hosted gate remains mandatory.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-04",
+      "severity": "P2",
+      "description": "Override bumps could change tooling behaviour (glob matching in eslint and scripts, process spawning in the gate).",
+      "resolution": "Patch-level bumps within the same majors; full lint, format check and all release-script tests pass locally; the hosted gate exercises the rest.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-11",
+      "severity": "P2",
+      "description": "A moderate semver advisory published between hosted runs fails the gate's audit on every candidate, master included; the same failure family as the three advisories cleared earlier in this candidate.",
+      "resolution": "Lockfile-only update of the two semver copies (dev tooling) within their parents' ranges; no override, package.json unchanged, audit clean.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-12",
+      "severity": "P2",
+      "description": "The «Øv igjen» library row concatenated every session title, so it grew with the bank on a screen that must not scroll.",
+      "resolution": "The row has a fixed size: the count, the first two titles (each in the content language) and how many more. Unit tests with a 24-session synthetic bank and the CS50x E2E check it.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-13",
+      "severity": "P2",
+      "description": "Without a primer the picker held a single library row, so every session took an extra step and screen.",
+      "resolution": "Without a primer the picker lists every open session; the library screen exists only beside a primer. A library address without a primer returns to the picker (route test).",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-14",
+      "severity": "P2",
+      "description": "Packaged curriculum headroom is 271 B after the bank moved, so the next CS50x practice exceeds the 285,000 B curriculum ceiling.",
+      "resolution": "No ceiling moved. Recorded in docs/CURRENT_STATE.md: more CS50x practice needs an owner decision on the curriculum budget, where content belongs.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-15",
+      "severity": "P2",
+      "description": "The CS50x bank is now a separate request instead of part of a JavaScript chunk; its offline use depends on the service worker caching listed content.",
+      "resolution": "Qualified in a real browser for install, a successful update and an interrupted update (CS50-W23-17, CS50-W23-18). The two-build check is a local procedure and is not committed; the committed regression coverage is the service-worker unit harness and the existing offline project.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-16",
+      "severity": "P2",
+      "description": "The 24-row browser check repeats the real rows in the page; the copies are tabbed through, not opened.",
+      "resolution": "Opening is covered by the real rows (unit tests open the 24th synthetic session; E2E opens the last CS50x session by keyboard). Stated in the test.",
+      "status": "accepted-risk"
+    },
+    {
+      "id": "CS50-W23-17",
+      "severity": "P1",
+      "description": "An online navigation stored the new shell before it refreshed the packaged content, best effort. Observed: with the master build complete and only the candidate’s bank request failing, cold and warm offline opened the candidate’s shell without its bank («Mikroøkter er ikke tilgjengelige»), where master had listed its sessions offline.",
+      "resolution": "The navigation refresh caches the listed content first and writes the shell only after it succeeds, as install does. Unit regression tests, and the browser check with the corrected worker active, show the previous build kept whole offline and the update completed at the next online visit.",
+      "status": "resolved"
+    },
+    {
+      "id": "CS50-W23-18",
+      "severity": "P2",
+      "description": "Installs run the production worker for their first update to this candidate, so that update still follows the old order. Observed: if exactly the bank request fails and the learner then goes offline, this candidate opens offline with Mikroøkt unavailable, and the notice names reading progress as the cause. Everything else works, no learner data is touched, and the next online visit completes the update (observed).",
+      "resolution": "The candidate cannot change a worker that is already running. Accepted as a one-time, self-healing exposure; the owner can instead release the worker correction alone first, so more installs run the corrected worker before the bank appears. Recorded for the owner’s release decision.",
+      "status": "accepted-risk"
+    }
+  ],
+  "retrospective": {
+    "decision": "proceed",
+    "summary": "No open P0/P1 findings. The closeout revision corrects the order of the offline update; one transition-only exposure (CS50-W23-18) is for the owner’s release decision. Proceed to hosted certification of the corrected head. Merging to master is a production release and needs an explicit owner instruction."
+  }
+}

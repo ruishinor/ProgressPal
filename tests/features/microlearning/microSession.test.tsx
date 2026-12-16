@@ -10,7 +10,7 @@ import {
 } from '@/features/microlearning/components/actionGuard';
 import { SessionRunner } from '@/features/microlearning/components/SessionRunner';
 import { MicrolearningPage, type MicroStep } from '@/features/microlearning';
-import type { MicroCard, MicroSession } from '@/lib/domain';
+import type { MicroCard, MicroSession, MicrolearningBank } from '@/lib/domain';
 import { programvareutviklingMicrolearning as bank } from '@/programmes/programvareutvikling/microlearning';
 
 import {
@@ -47,10 +47,6 @@ function Page(
   return <MicrolearningPage {...props} onStep={setStep} step={step} />;
 }
 
-/** The bank's sessions by ID, as the availability answer carries them. */
-const sessionsById = (ids: readonly string[]) =>
-  bank.sessions.filter((session) => ids.includes(session.id));
-
 /**
  * The action guard reads this clock. While `auto` is on, every read moves it a
  * second on, so walkthroughs, which press actions back to back, are never held
@@ -60,6 +56,8 @@ type Clock = { auto: boolean; t: number };
 
 function renderPage(
   options: {
+    /** Another bank than Programme 2's, such as a larger synthetic one. */
+    bank?: MicrolearningBank;
     clock?: Clock;
     eligible?: readonly string[];
     primer?: string | null;
@@ -70,8 +68,9 @@ function renderPage(
   const guard = createActionGuard(() =>
     clock.auto ? (clock.t += 1000) : clock.t,
   );
+  const source = options.bank ?? bank;
   const eligible =
-    options.eligible ?? bank.sessions.map((session) => session.id);
+    options.eligible ?? source.sessions.map((session) => session.id);
 
   render(
     <MemoryRouter initialEntries={['/rpg/micro']}>
@@ -79,16 +78,33 @@ function renderPage(
       <ActionGuardContext.Provider value={guard}>
         <Page
           availability={{
+            bank: source,
             primerId: options.primer ?? null,
-            repeatSessions: sessionsById(eligible),
+            repeatSessions: source.sessions.filter((session) =>
+              eligible.includes(session.id),
+            ),
             status: 'ready',
           }}
-          bank={bank}
         />
       </ActionGuardContext.Provider>
     </MemoryRouter>,
   );
   return user;
+}
+
+/**
+ * A bank far larger than any shipped one: Programme 2's sessions repeated
+ * under new IDs and titles, its primers kept.
+ */
+function syntheticBank(count: number): MicrolearningBank {
+  return {
+    ...bank,
+    sessions: Array.from({ length: count }, (_, index) => ({
+      ...bank.sessions[index % bank.sessions.length]!,
+      id: `syntetisk-${index + 1}`,
+      title: `Syntetisk økt ${index + 1}`,
+    })),
+  };
 }
 
 const title = () => screen.getByRole('heading', { level: 1 });
@@ -679,7 +695,7 @@ describe('format integrity: words in bold, explanations and code untouched', () 
     expect(document.querySelector('.micro-card__prompt strong')).toBeNull();
   });
 
-  it('never reads markup in a definition and keeps code characters literal', () => {
+  it('reads no markup but code marks, and keeps code characters literal', () => {
     const card: MicroCard = {
       bridge: 'Neste: prøv selv.',
       definitions: [
@@ -714,7 +730,11 @@ describe('format integrity: words in bold, explanations and code untouched', () 
       screen.getByText('<b>ikke HTML</b> og **ikke fet**.', { exact: false }),
     ).toBeInTheDocument();
     expect(document.querySelector('.micro b, .micro em')).toBeNull();
-    expect(screen.getByText('Idé med `kode` og «sitat».').tagName).toBe('P');
+    // Code marks are the one thing read: the marked word is code, the rest prose.
+    const idea = screen.getByText('kode', { selector: 'code' }).parentElement!;
+
+    expect(idea.tagName).toBe('P');
+    expect(idea).toHaveTextContent(/^Idé med kode og «sitat»\.$/);
     expect(document.querySelector('.micro-code code')?.textContent).toBe(
       'tall = 2 * 3\n    tekst = "**"',
     );
@@ -725,14 +745,7 @@ describe('a programme without a bank', () => {
   it('shows a notice and a way back, and none of another programme’s cards', () => {
     render(
       <MemoryRouter initialEntries={['/rpg/micro']}>
-        <Page
-          availability={{
-            primerId: null,
-            repeatSessions: bank.sessions,
-            status: 'ready',
-          }}
-          bank={undefined}
-        />
+        <Page availability={{ status: 'none' }} />
       </MemoryRouter>,
     );
 
@@ -1001,13 +1014,15 @@ describe('reinforcement eligibility in the picker', () => {
   it('gives «Øv igjen» its own screen when the picker would need more than four rows, and loses nothing', async () => {
     const user = renderPage({ primer: 'forb-test' });
 
-    // The primer and one row that names all four sessions.
+    // The primer and one row: how many sessions, and the first two titles.
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     const more = button(/^Velg blant 4 økter/);
 
-    for (const session of bank.sessions) {
-      expect(more).toHaveTextContent(session.title);
-    }
+    expect(more).toHaveTextContent(
+      `${variabler.title} · ${typer.title} og 2 til`,
+    );
+    expect(more).not.toHaveTextContent(feil.title);
+    expect(more).not.toHaveTextContent(tenk.title);
     await user.click(more);
     expect(title()).toHaveTextContent('Øv igjen');
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
@@ -1020,6 +1035,51 @@ describe('reinforcement eligibility in the picker', () => {
     }
     await user.click(button(/^Følg variablene/));
     expect(title()).toHaveTextContent(variabler.cards[0]!.title);
+  });
+
+  it('beside a primer, keeps the «Øv igjen» row the same size however many sessions a bank holds', async () => {
+    const large = syntheticBank(24);
+    const user = renderPage({ bank: large, primer: 'forb-test' });
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    const more = button(/^Velg blant 24 økter/);
+    const [first, second, third] = large.sessions;
+
+    expect(more).toHaveTextContent(
+      `${first!.title} · ${second!.title} og 22 til`,
+    );
+    expect(more).not.toHaveTextContent(third!.title);
+    // Each title is its own element (it takes the content's language when
+    // that differs from the shell's); the count is the shell's own words.
+    expect(
+      [...more.querySelectorAll('small > span > span')].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual([first!.title, second!.title]);
+    await user.click(more);
+    expect(title()).toHaveTextContent('Øv igjen');
+    expect(
+      screen
+        .getAllByRole('button')
+        .map((row) => row.querySelector('strong')?.textContent),
+    ).toEqual(large.sessions.map((session) => session.title));
+    await user.click(button(/^Syntetisk økt 24/));
+    expect(title()).toHaveTextContent(large.sessions[23]!.cards[0]!.title);
+  });
+
+  it('without a primer, lists every open session on the picker, so one tap starts any of them', async () => {
+    const large = syntheticBank(24);
+    const user = renderPage({ bank: large });
+
+    expect(title()).toHaveTextContent('Velg en mikroøkt');
+    expect(screen.queryByText(/Velg blant/)).toBeNull();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((row) => row.querySelector('strong')?.textContent),
+    ).toEqual(large.sessions.map((session) => session.title));
+    await user.click(button(/^Syntetisk økt 24/));
+    expect(title()).toHaveTextContent(large.sessions[23]!.cards[0]!.title);
   });
 
   it('keeps every row on the picker while four rows are enough', () => {
@@ -1062,7 +1122,7 @@ describe('reinforcement eligibility in the picker', () => {
       cleanup();
       render(
         <MemoryRouter initialEntries={['/rpg/micro']}>
-          <Page availability={availability} bank={bank} />
+          <Page availability={availability} />
         </MemoryRouter>,
       );
 

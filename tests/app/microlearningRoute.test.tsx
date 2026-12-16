@@ -22,6 +22,7 @@ import {
 import { closeSharedDatabase, getSharedDatabase } from '@/lib/db/database';
 import type { ProgrammeScope } from '@/lib/domain';
 import { getProgrammeRegistry } from '@/programmes';
+import { cs50Microlearning } from '@/programmes/cs50x-2026/microlearning';
 import { programvareutviklingDefinition } from '@/programmes/programvareutvikling';
 import { bundledCourseSeed } from '@/seed';
 
@@ -276,6 +277,140 @@ describe('CS50x catalogue-based session availability', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Følg variablene')).toBeNull();
     expect(await snapshotDatabase()).toBe(before);
+  });
+});
+
+describe('CS50x Weeks 2 and 3', () => {
+  it('opens Arrays repetition at Week 2 and keeps Week 3 closed', async () => {
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(
+        ['week-0-lecture', 'week-1-lecture', 'week-2-lecture'],
+        'completed',
+      ),
+    );
+    const before = await snapshotDatabase();
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    expect(
+      screen.getByRole('button', { name: /^Arrays and strings/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Binary search/ })).toBeNull();
+    expect(await snapshotDatabase()).toBe(before);
+  });
+
+  it('prepares the learner for the Week 2 lecture they have started', async () => {
+    const user = userEvent.setup();
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut([
+      ...progressRows(['week-0-lecture', 'week-1-lecture'], 'completed'),
+      ...progressRows(['week-2-lecture'], 'started'),
+    ]);
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    const [primer] = screen.getAllByRole('button', {
+      name: /^Arrays and strings/,
+    });
+    await user.click(primer!);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'An array index starts at 0',
+    );
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Neste' }));
+    await user.click(screen.getByRole('button', { name: '6' }));
+    advanceGuardWindow();
+    await user.click(screen.getByRole('button', { name: 'Fullfør' }));
+    // The primer ends with its own reminder, not its whole session's.
+    const ownTakeaway = cs50Microlearning.primers!.find(
+      (primer) => primer.id === 'cs50-prepare-arrays',
+    )!.takeaway!;
+
+    expect(
+      screen.getByRole('heading', { name: 'Husk dette' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Husk dette' }),
+    ).toHaveTextContent(ownTakeaway);
+  });
+
+  it('lists every CS50x session on the picker once Week 3 is done: no primer, so no library step', async () => {
+    const user = userEvent.setup();
+    const titles = [
+      'Sequence and loops',
+      'Variables in C',
+      'Arrays and strings',
+      'Binary search',
+      'Running time and Big O',
+      'Selection sort and merge sort',
+    ];
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(
+        [
+          'week-0-lecture',
+          'week-1-lecture',
+          'week-2-lecture',
+          'week-3-lecture',
+        ],
+        'completed',
+      ),
+    );
+    // A library address has nothing to show without a primer: the picker.
+    await renderAppAtRoute('/rpg/micro?liste=ov-igjen');
+    await picker();
+    expect(router.state.location.search).toBe('');
+    expect(screen.queryByText(/Velg blant/)).toBeNull();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((row) => row.querySelector('strong')?.textContent),
+    ).toEqual(titles);
+    expect(screen.queryByText('Følg variablene')).toBeNull();
+    advanceGuardWindow();
+    await user.click(
+      screen.getByRole('button', { name: /^Selection sort and merge sort/ }),
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Selection sort picks the smallest',
+    );
+  });
+
+  it('marks CS50x content as English, sets code apart and keeps the Norwegian chrome', async () => {
+    const user = userEvent.setup();
+    await onboard();
+    await getSharedDatabase().progressEntries.bulkPut(
+      progressRows(
+        ['week-0-lecture', 'week-1-lecture', 'week-2-lecture'],
+        'completed',
+      ),
+    );
+    await renderAppAtRoute('/rpg/micro');
+    await picker();
+    expect(screen.getByRole('main')).toHaveAttribute('lang', 'nb');
+    const row = screen.getByRole('button', { name: /^Arrays and strings/ });
+
+    expect(within(row).getByText('Arrays and strings')).toHaveAttribute(
+      'lang',
+      'en',
+    );
+    await user.click(row);
+    const heading = screen.getByRole('heading', { level: 1 });
+
+    expect(heading).toHaveTextContent('An array index starts at 0');
+    expect(heading).toHaveAttribute('lang', 'en');
+    // Code in the prose is code, in the card's language; the marks are gone.
+    const declaration = screen.getByText('int scores[3]', { selector: 'code' });
+
+    expect(declaration.closest('[lang]')).toHaveAttribute('lang', 'en');
+    expect(screen.queryByText(/`/)).toBeNull();
+    // What the app says around the card stays Norwegian.
+    expect(screen.getByText('Lær').closest('[lang]')).toHaveAttribute(
+      'lang',
+      'nb',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Neste' }).closest('[lang]'),
+    ).toHaveAttribute('lang', 'nb');
   });
 });
 

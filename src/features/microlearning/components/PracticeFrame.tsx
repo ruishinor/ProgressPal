@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 
 import type { MicroPracticeCard } from '../model';
 import { isSettled } from '../model';
 import { ActionButton } from './ActionButton';
 import { CardFrame, type MicroFeedback } from './CardFrame';
+import { InlineText } from './InlineText';
+import { MicroContentLanguage } from './MicroContentLanguage';
 import type { Practice } from './usePractice';
 
 const kindLabels: Record<MicroPracticeCard['kind'], string> = {
@@ -47,6 +49,7 @@ export function PracticeFrame({
   practice: Practice;
   prompt?: ReactNode;
 }) {
+  const contentLang = useContext(MicroContentLanguage);
   const { phase, tries } = practice.state;
   const feedback: MicroFeedback =
     phase === 'wrong'
@@ -84,6 +87,7 @@ export function PracticeFrame({
   return (
     <CardFrame
       action={action}
+      contentLang={contentLang}
       context={card.context}
       feedback={feedback}
       kindLabel={kindLabels[card.kind]}
@@ -95,7 +99,9 @@ export function PracticeFrame({
             {prompt}
             {/* The question itself, directly above what the learner acts on. */}
             <p className="micro-card__text">
-              <strong>{card.question}</strong>
+              <strong>
+                <InlineText text={card.question} />
+              </strong>
             </p>
           </>
         )

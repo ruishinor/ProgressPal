@@ -3,6 +3,10 @@ import {
   useActionGuard,
 } from '@/features/microlearning/components/actionGuard';
 import { CardFrame } from '@/features/microlearning/components/CardFrame';
+import {
+  MicroContentLanguage,
+  shellLanguage,
+} from '@/features/microlearning/components/MicroContentLanguage';
 import { MicroShell } from '@/features/microlearning/components/MicroShell';
 import {
   RepeatList,
@@ -10,10 +14,10 @@ import {
 } from '@/features/microlearning/components/SessionPicker';
 import { SessionRunner } from '@/features/microlearning/components/SessionRunner';
 import { RpgButton } from '@/features/rpg/components/RpgButton';
-import type { MicrolearningBank } from '@/lib/domain';
 import { rpgRoutePath } from '@/lib/routing/rpgRoutePaths';
 
 import {
+  findOpenPrimer,
   listOpenMicroSessions,
   listsRepeatApart,
   type MicroAvailability,
@@ -23,6 +27,7 @@ import {
 function Notice({
   context,
   kindLabel,
+  lang,
   title,
   withBack,
   backLabel,
@@ -30,11 +35,13 @@ function Notice({
   backLabel: string;
   context: string;
   kindLabel: string;
+  /** Set when the whole notice is in another language than the shell's. */
+  lang?: string;
   title: string;
   withBack: boolean;
 }) {
   return (
-    <MicroShell closeTo={rpgRoutePath}>
+    <MicroShell closeTo={rpgRoutePath} lang={lang}>
       <CardFrame
         action={
           withBack ? (
@@ -55,32 +62,35 @@ function Notice({
  * short primer for what comes next in the Campaign, and «Repeter», retrieval
  * of the topics the learner has already worked on. The programme owns its
  * sessions and the app layer decides which are open from the Campaign's own
- * position; this page only receives the answer. A programme that ships no
- * bank gets a short notice and a way back, never another programme's cards,
- * and a failed read of the learner's progress fails closed. The page does not
+ * position; this page only receives the answer, with the bank it comes from.
+ * A programme that ships no bank (`none`) gets a short notice and a way back,
+ * never another programme's cards, and a failed read of the learner's
+ * progress or of a packaged bank fails closed. The page does not
  * hold its place itself: the app layer keeps `step` in the address, so the
  * browser's Back and Forward move between screens; a step for a session that
  * is not open shows the picker.
  */
 export function MicrolearningPage({
   availability,
-  bank,
+  contentLanguage,
   onStep,
   step,
 }: {
   availability: MicroAvailability;
-  bank: MicrolearningBank | undefined;
+  /** The programme's content language (`en`, `nb`); the shell is Norwegian. */
+  contentLanguage?: string;
   onStep: (step: MicroStep) => void;
   step: MicroStep;
 }) {
   const outer = useActionGuard();
 
-  if (bank === undefined) {
+  if (availability.status === 'none') {
     return (
       <Notice
         backLabel="Back to the Campaign"
         context="The active programme has no microlearning sessions."
         kindLabel="Microlearning"
+        lang="en"
         title="Nothing to practise here"
         withBack
       />
@@ -111,15 +121,14 @@ export function MicrolearningPage({
     );
   }
 
-  const primer = bank.primers?.find(
-    (entry) => entry.id === availability.primerId,
-  );
+  const { bank } = availability;
+  const primer = findOpenPrimer(availability);
   const repeat = availability.repeatSessions;
-  const apart = listsRepeatApart(bank, availability);
+  const apart = listsRepeatApart(availability);
   const session =
     step === null || !('sessionId' in step)
       ? undefined
-      : listOpenMicroSessions(bank, availability).find(
+      : listOpenMicroSessions(availability).find(
           (entry) => entry.id === step.sessionId,
         );
   const pick = (sessionId: string) => onStep({ sessionId, index: 0 });
@@ -151,37 +160,43 @@ export function MicrolearningPage({
     );
 
   return (
-    <ActionGuardContext.Provider value={outer}>
-      {session !== undefined && step !== null && 'sessionId' in step ? (
-        <SessionRunner
-          key={session.id}
-          onExit={() => onStep(null)}
-          position={{
-            index: step.index,
-            onAdvance: (index) => onStep({ sessionId: session.id, index }),
-          }}
-          session={session}
-        />
-      ) : apart && step !== null && 'list' in step ? (
-        <MicroShell closeTo={rpgRoutePath}>
-          <RepeatList
-            onPick={pick}
-            repeat={repeat}
-            someRepeatLocked={someRepeatLocked}
+    <MicroContentLanguage.Provider
+      value={contentLanguage === shellLanguage ? undefined : contentLanguage}
+    >
+      <ActionGuardContext.Provider value={outer}>
+        {session !== undefined && step !== null && 'sessionId' in step ? (
+          <SessionRunner
+            key={session.id}
+            onExit={() => onStep(null)}
+            position={{
+              index: step.index,
+              onAdvance: (index) => onStep({ sessionId: session.id, index }),
+            }}
+            session={session}
           />
-        </MicroShell>
-      ) : (
-        <MicroShell closeTo={rpgRoutePath}>
-          <SessionPicker
-            coverageNote={bank.coverageNote}
-            onPick={pick}
-            onShowRepeat={apart ? () => onStep({ list: 'repeat' }) : undefined}
-            primer={primer}
-            repeat={repeat}
-            someRepeatLocked={someRepeatLocked}
-          />
-        </MicroShell>
-      )}
-    </ActionGuardContext.Provider>
+        ) : apart && step !== null && 'list' in step ? (
+          <MicroShell closeTo={rpgRoutePath}>
+            <RepeatList
+              onPick={pick}
+              repeat={repeat}
+              someRepeatLocked={someRepeatLocked}
+            />
+          </MicroShell>
+        ) : (
+          <MicroShell closeTo={rpgRoutePath}>
+            <SessionPicker
+              coverageNote={bank.coverageNote}
+              onPick={pick}
+              onShowRepeat={
+                apart ? () => onStep({ list: 'repeat' }) : undefined
+              }
+              primer={primer}
+              repeat={repeat}
+              someRepeatLocked={someRepeatLocked}
+            />
+          </MicroShell>
+        )}
+      </ActionGuardContext.Provider>
+    </MicroContentLanguage.Provider>
   );
 }

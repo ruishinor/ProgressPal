@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { RpgButton } from '@/features/rpg/components/RpgButton';
 import { useActionGuard } from './actionGuard';
 import { UtviklerblikkContext } from './UtviklerblikkContext';
+import { InlineText } from './InlineText';
 
 function ActivitiesAction({ onExit }: { onExit: () => void }) {
   const guard = useActionGuard();
@@ -50,6 +51,7 @@ const icons: Partial<Record<MicroFeedbackState, string>> = {
 export function CardFrame({
   action,
   children,
+  contentLang,
   context,
   feedback,
   kindLabel,
@@ -59,6 +61,12 @@ export function CardFrame({
   action?: ReactNode;
   /** The interaction: tap targets the learner acts on. */
   children?: ReactNode;
+  /**
+   * The language of the card's own content (title, situation, prompt, play
+   * area and feedback message), when it differs from the shell's Norwegian.
+   * Chrome such as the kind label and the feedback label keeps the shell's.
+   */
+  contentLang?: string;
   context?: string;
   /** Absent on screens that only choose or finish (picker, done). */
   feedback?: MicroFeedback;
@@ -124,20 +132,29 @@ export function CardFrame({
           <h1
             className="micro-card__title"
             id="micro-card-title"
+            lang={contentLang}
             ref={headingRef}
             tabIndex={-1}
           >
             {title}
           </h1>
           {context?.split('\n').map((paragraph, index) => (
-            <p className="micro-card__text" key={index}>
-              {paragraph}
+            <p className="micro-card__text" key={index} lang={contentLang}>
+              <InlineText text={paragraph} />
             </p>
           ))}
-          {prompt}
+          {contentLang === undefined || prompt === undefined ? (
+            prompt
+          ) : (
+            <div className="micro-card__content" lang={contentLang}>
+              {prompt}
+            </div>
+          )}
         </div>
         {children === undefined ? null : (
-          <div className="micro-card__play">{children}</div>
+          <div className="micro-card__play" lang={contentLang}>
+            {children}
+          </div>
         )}
       </div>
       {feedback === undefined && action === undefined ? null : (
@@ -157,7 +174,13 @@ export function CardFrame({
                 {feedback.label === undefined ? null : (
                   <strong>{feedback.label} </strong>
                 )}
-                {feedback.message}
+                <span lang={contentLang}>
+                  {typeof feedback.message === 'string' ? (
+                    <InlineText text={feedback.message} />
+                  ) : (
+                    feedback.message
+                  )}
+                </span>
               </p>
             </div>
           )}

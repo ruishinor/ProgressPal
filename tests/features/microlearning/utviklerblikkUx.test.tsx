@@ -92,7 +92,8 @@ describe('Utviklerblikk boundaries and navigation', () => {
   it('leaves the default Match renderer and one-sided behavior intact', async () => {
     const { user } = show(match.id, false);
     expect(screen.getByRole('main')).not.toHaveClass('micro--utviklerblikk');
-    expect(screen.getByRole('main')).not.toHaveAttribute('lang');
+    // Every Mikroøkt shell names its Norwegian (the document root is English).
+    expect(screen.getByRole('main')).toHaveAttribute('lang', 'nb');
     expect(
       screen.queryByRole('button', { name: 'Tilbake til aktiviteter' }),
     ).not.toBeInTheDocument();

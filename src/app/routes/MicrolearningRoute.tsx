@@ -106,8 +106,8 @@ function readStep(
  * offers the entry, so a direct visit and the Home entry cannot disagree. The
  * feature itself reads neither app state nor storage. A programme without a
  * bank gets the feature's short notice and no read at all, so another
- * programme's cards can never appear under it, and a failed read leaves
- * nothing open.
+ * programme's cards can never appear under it, and a failed read (of the
+ * Campaign, or of a packaged bank) leaves nothing open.
  *
  * The learner's place (picker, the «Øv igjen» list when it has its own
  * screen, or session and card) lives in the address, as in a track, and every
@@ -122,7 +122,9 @@ function readStep(
 export function MicrolearningRoute() {
   const scope = requireProgrammeScope(useAppState().programmeScope);
   const { programmeId } = scope;
-  const bank = scope.content.microlearning;
+  const shipsBank =
+    scope.content.microlearning !== undefined ||
+    scope.content.microlearningPackage !== undefined;
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -132,7 +134,7 @@ export function MicrolearningRoute() {
   } | null>(null);
 
   useEffect(() => {
-    if (bank === undefined) {
+    if (!shipsBank) {
       return undefined;
     }
     let active = true;
@@ -146,21 +148,22 @@ export function MicrolearningRoute() {
     return () => {
       active = false;
     };
-  }, [bank, programmeId, scope]);
+  }, [shipsBank, programmeId, scope]);
 
-  const availability: MicroAvailability =
-    read?.programmeId === programmeId
+  const availability: MicroAvailability = !shipsBank
+    ? { status: 'none' }
+    : read?.programmeId === programmeId
       ? read.availability
       : { status: 'loading' };
-  const open = listOpenMicroSessions(bank, availability);
+  const open = listOpenMicroSessions(availability);
   let step: MicroStep = null;
 
-  if (bank !== undefined && availability.status === 'ready') {
+  if (availability.status === 'ready') {
     const reachedHere =
       (location.state as MicroHistoryState)?.microSession === true;
     const found = readStep(
       open,
-      listsRepeatApart(bank, availability),
+      listsRepeatApart(availability),
       params,
       reachedHere,
     );
@@ -179,7 +182,7 @@ export function MicrolearningRoute() {
   return (
     <MicrolearningPage
       availability={availability}
-      bank={bank}
+      contentLanguage={scope.content.language}
       onStep={(next) =>
         navigate(
           { pathname: location.pathname, search: searchFor(open, next) },

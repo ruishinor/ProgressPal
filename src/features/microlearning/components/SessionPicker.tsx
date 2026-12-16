@@ -1,10 +1,15 @@
+import { useContext } from 'react';
 import type { MicroSession } from '@/lib/domain';
 
 import { useActionGuard } from './actionGuard';
 import { CardFrame } from './CardFrame';
+import { MicroContentLanguage } from './MicroContentLanguage';
 
 /** Said once, when some «Øv igjen» topics are still ahead. */
 const moreLater = 'Flere åpnes når du kommer lenger.';
+
+/** How many titles the «Øv igjen» row shows before it says how many more. */
+const previewTitles = 2;
 
 /**
  * One tap starts a session; the start is guarded, because the finished
@@ -12,6 +17,7 @@ const moreLater = 'Flere åpnes når du kommer lenger.';
  */
 function useStartRow(onPick: (sessionId: string) => void) {
   const guard = useActionGuard();
+  const lang = useContext(MicroContentLanguage);
 
   return (session: MicroSession) => (
     <li key={session.id}>
@@ -24,10 +30,10 @@ function useStartRow(onPick: (sessionId: string) => void) {
         }}
         type="button"
       >
-        <strong>{session.title}</strong>
+        <strong lang={lang}>{session.title}</strong>
         <small>
           {session.cards.length} kort · ca. {session.minutes} min.{' '}
-          {session.summary}
+          <span lang={lang}>{session.summary}</span>
         </small>
       </button>
     </li>
@@ -40,10 +46,13 @@ function useStartRow(onPick: (sessionId: string) => void) {
  * Campaign) and «Øv igjen» (retrieval of the topics the learner has worked
  * on). One tap starts any of them. A session that is not open is not listed
  * and its summary is not shown: that would teach what the learner has not
- * reached. A plain line says that more open up as the Campaign goes on. When
- * the two groups would need more rows than one phone screen holds
- * (`onShowRepeat`), «Øv igjen» is one row that names its sessions and opens
- * them on a screen of their own (`RepeatList`).
+ * reached. A plain line says that more open up as the Campaign goes on.
+ * Without a primer the picker lists every open session, so one tap starts
+ * any of them; with many it scrolls, as the library does. Beside a primer it
+ * is one screen that does not scroll: when the two groups would need more
+ * rows than it holds (`onShowRepeat`), «Øv igjen» is one row that opens a
+ * library of its own (`RepeatList`). That row says how many sessions there
+ * are and shows the first two titles, however many the bank holds.
  */
 export function SessionPicker({
   coverageNote,
@@ -63,6 +72,7 @@ export function SessionPicker({
 }) {
   const guard = useActionGuard();
   const row = useStartRow(onPick);
+  const lang = useContext(MicroContentLanguage);
 
   return (
     <CardFrame
@@ -101,7 +111,15 @@ export function SessionPicker({
               >
                 <strong>Velg blant {repeat.length} økter</strong>
                 <small>
-                  {repeat.map((session) => session.title).join(' · ')}
+                  {repeat.slice(0, previewTitles).map((session, index) => (
+                    <span key={session.id}>
+                      {index === 0 ? null : ' · '}
+                      <span lang={lang}>{session.title}</span>
+                    </span>
+                  ))}
+                  {repeat.length > previewTitles
+                    ? ` og ${repeat.length - previewTitles} til`
+                    : null}
                 </small>
               </button>
             </li>
@@ -112,7 +130,15 @@ export function SessionPicker({
   );
 }
 
-/** «Øv igjen» on its own screen: every open session, as in the picker. */
+/**
+ * «Øv igjen» on its own screen, when a primer leaves no room for it on the
+ * picker: the library of every open session, rows as in the picker, in the
+ * bank's order. This is where the learner looks for a session, not a card:
+ * when there are more rows than one phone screen holds, the route scrolls
+ * (one scroll context, nothing clipped, every row reachable by keyboard), as
+ * every screen does at larger text. The title takes focus and the route
+ * starts at the top, as on a card.
+ */
 export function RepeatList({
   onPick,
   repeat,

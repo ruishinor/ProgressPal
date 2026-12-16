@@ -1,5 +1,68 @@
 # ProgressPal current state
 
+**CS50x Mikroøkt Weeks 2–3 — PR candidate, revised 2026-12-16.** Branch
+`charlie/eloquent-bell-88ot2y` from master `0e8ab4c`. Original practice for
+selected topics of Week 2 and Week 3, not full coverage of either week:
+Arrays (size in a declaration versus an index elsewhere, out-of-bounds
+access as undefined behaviour, loop bounds, `strlen` counting bytes before
+the NUL), Binary search (which half, and how a search for a missing value
+ends), Running time (Big O as an upper bound, what doubling n does, four
+common bounds) and Sorting (one selection sort pass, one merge step).
+Every Learn card is followed by practice, wrong choices explain themselves,
+and every new session ends with a takeaway; a primer cut from a session has
+its own, and the bank validator rejects a primer that reuses a reminder of
+cards it does not have. CS50x now has six «Øv igjen» sessions, four primers
+and 26 unique cards. Week 0–1 card IDs and answer IDs are unchanged; the
+Week 1 card `cs50-c-condition-check` has a shorter title so it fits.
+
+Without a primer the picker lists every open session, so one tap starts
+any of them (CS50x after Week 3). Beside a primer it keeps four rows and its
+no-scroll contract: when more sessions are open, «Øv igjen» is one row of
+fixed size (the count, the first two titles, how many more) that opens a
+library screen of its own. A list of more than four rows may scroll and is
+held to the larger-text contract instead (one scroll context, nothing
+clipped or covered, every row reachable in order by keyboard, at 320 px and
+with 200 % text); the E2E spec also holds the stylesheet to 24 rows. The
+domain validator no longer caps a bank at four sessions. Card prose marks code with
+backticks, rendered as `<code>`; the validator requires them to pair in
+prose and rejects them in titles, labels and tokens. CS50x card content
+carries `lang="en"`; the Mikroøkt shell now declares `lang="nb"` itself,
+because the document root is English.
+
+The CS50x bank is now packaged content, like lesson content: authored in
+`microlearning.ts`, written by `scripts/microlearning-content.mjs` as a
+hash-named asset under `content/microlearning/`, listed for offline use, and
+checked against its SHA-256 when read; an unreadable or changed asset opens
+nothing. The availability answer carries the bank it was worked out from.
+Budgets, measured on this build: JavaScript gzip 499,453 B of 505,000 B
+(was 503,788 B; the service worker counts as JavaScript); packaged
+curriculum 284,729 B of 285,000 B (was 279,272 B); CSS gzip 22,840 B; the
+Python runtime unchanged. No ceiling moves. More CS50x practice now needs an
+owner decision on the curriculum budget, not on the JavaScript budget.
+
+On an online navigation the service worker now caches the new build's listed
+content before it stores that build's shell, as install already did. If an
+asset fails, the previous complete build stays the offline build until a
+later online visit completes the update. A two-build browser check found the
+old order: with the production build complete and only the new bank request
+failing, cold and warm offline opened the candidate's shell without its bank.
+With the corrected worker active, an interrupted update keeps the previous
+build whole offline. Installs still run the production worker during their
+first update to this candidate, so that one update can still open offline
+with Mikroøkt unavailable, until the next online visit.
+
+Validated locally with the substituted Chromium build: unit and integration
+suites for the changed areas, and `e2e/microlearning.spec.ts` (every CS50x
+card in every retry state at 360 × 560 with axe in both themes, the library
+checks). The same candidate clears three high advisories: overrides
+`cross-spawn` 7.1.0 → 7.1.2 and `minimatch` 11.0.1 → 11.0.13, and `ws`
+8.22.0 → 8.23.2 under Pyodide (supersedes Dependabot #128). The hosted gate
+on the corrected head failed only its audit, on a moderate `semver` advisory
+published since the previous run (GHSA-rfgr-cjwv-66j6), which fails master
+too; `semver` 6.3.1 → 6.3.2 and 7.8.4 → 7.8.6 within the existing ranges of
+`@babel/core` and `typescript-estree` (dev tooling only) clear it. Merge to
+master is a production release and needs an explicit owner instruction.
+
 **PP-R01–R07 — feature consistency candidate, 2026-11-30.** Shared
 Utviklerblikk discovery and programme-specific Mikroøkt are separated.
 CS50x gains a Week 0–1 starter bank; remaining weeks are not covered by

@@ -366,6 +366,11 @@ self.addEventListener('fetch', (event) => {
             try {
               const cache = await caches.open(CACHE_VERSION);
               await cacheBootAssets(cache, response.clone());
+              // The new build's packaged content precedes its shell, as at
+              // install: a failure here skips the shell write, so an
+              // interrupted update keeps the previous complete generation
+              // offline instead of a new shell without its content.
+              await cachePackagedContent(cache);
               // Ignore older responses and serialize commits: an earlier
               // cache.put already in flight must finish before a newer write.
               const writeShell = () => {
@@ -378,9 +383,8 @@ self.addEventListener('fetch', (event) => {
                 writeShell,
               );
               await pendingShellWrite;
-              // Packaged lists follow the shell, best effort: a failure keeps
-              // the previously cached content and never blocks the shell.
-              await cachePackagedContent(cache).catch(() => undefined);
+              // The runtime list follows, best effort: the runtime itself is
+              // cached on first use, never as part of the shell.
               await cacheRuntimeList(cache).catch(() => undefined);
             } catch {
               // Shell refresh is best-effort; the fresh response still wins.
